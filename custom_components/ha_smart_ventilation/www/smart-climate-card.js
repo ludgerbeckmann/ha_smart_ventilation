@@ -288,8 +288,11 @@ function crCompactRoom(c) {
   const icon = (name, color) =>
     `<div class="cr-ico" style="--c:${color}"><ha-icon icon="${name}"></ha-icon></div>`;
   const named = (entityId, html) => (entityId ? ent(entityId, html) : html);
+  // Gekürzter Text (zwei Zeilen); der Pfeil erscheint nur, wenn wirklich etwas
+  // abgeschnitten ist (Klasse "can-expand", gesetzt nach dem Zeichnen).
   const clamp = (key, html) =>
-    `<div class="cr-s cr-clamp${expandedCells.has(key) ? " expanded" : ""}" data-cell="${esc(key)}" title="${String(html).replace(/<[^>]*>/g, "")}">${html}</div>`;
+    `<div class="cr-clampwrap${expandedCells.has(key) ? " expanded" : ""}" data-cell="${esc(key)}" title="${String(html).replace(/<[^>]*>/g, "")}">` +
+    `<div class="cr-s cr-clamp">${html}</div><ha-icon class="cr-chev cr-clamp-chev" icon="mdi:chevron-right"></ha-icon></div>`;
 
   const row = (o) => {
     const sub = o.sub
@@ -409,18 +412,28 @@ function crCompactRoom(c) {
   // Heizungssteuerung des Dialogs: Platzhalter, in den die Karte nach jedem
   // Neuzeichnen das dauerhafte Thermostat-Element wieder einsetzt.
   const thermoSlot = c.thermo ? `<div class="cr-thermo-slot"></div>` : "";
-  // Beschreibung der Heizung zwischen Presets und Heizplan (Modusname und
-  // Sollstellung zeigen Presets und Sollwert bereits).
-  let heatInfo = "";
+  // Heizung: Kurzfassung des Zustands steht unter "Heizplan" (immer sichtbar,
+  // eine Zeile), die Zusätze (gelernt, verhindert, Übersteuerung) beim
+  // Aufklappen unter den Wechselzeiten.
+  let heatSummary = "";
+  const heatExtras = [];
   if (has(a, "heizung_an")) {
     const hi = heatingInfo(a, c.todayStr);
+    const wanted = has(a, "heizung_soll_modus") ? HEATING_MODE_LABEL[a.heizung_soll_modus] : undefined;
     const parts = [];
-    if (hi.since) parts.push(hi.since);
+    if (wanted) {
+      let since = "";
+      if (has(a, "heizung_modus_seit") && a.heizung_modus_seit) {
+        const d = new Date(a.heizung_modus_seit);
+        if (!Number.isNaN(d.getTime())) since = ` seit ${esc(shortTimeStr(d, c.todayStr))}`;
+      }
+      parts.push(`${esc(wanted.text)}${since}`);
+    }
     if (has(a, "heizung_grund") && a.heizung_grund) parts.push(plainReason(a.heizung_grund));
-    if (hi.prevented) parts.push(hi.prevented);
-    if (hi.override) parts.push(hi.override);
-    if (hi.learned) parts.push(hi.learned);
-    if (parts.length) heatInfo = `<div class="cr-heatinfo">${clamp(`${a.raum}|heat`, parts.join(" · "))}</div>`;
+    heatSummary = parts.join(" · ");
+    if (hi.prevented) heatExtras.push(hi.prevented);
+    if (hi.override) heatExtras.push(hi.override);
+    if (hi.learned) heatExtras.push(hi.learned);
   }
   // Heizdauer des Ventils heute: abgeschlossene Minuten plus laufender Abschnitt.
   let heatDur = "";
@@ -441,8 +454,17 @@ function crCompactRoom(c) {
     if (planBlock) {
       const planOpen = c.planOpen === true;
       planRow = `<div class="cr-row cr-plan"><div class="cr-t"><div class="cr-planfold${planOpen ? " open" : ""}" data-plan-room="${esc(a.raum)}">` +
-        `<div class="cr-plansum" data-plan-toggle role="button" tabindex="0" aria-expanded="${planOpen}"><span class="cr-p">Heizplan</span>${heatDur}<ha-icon class="cr-chev" icon="mdi:chevron-right"></ha-icon></div>${planBlock}</div></div></div>`;
+        `<div class="cr-plansum" data-plan-toggle role="button" tabindex="0" aria-expanded="${planOpen}"><span class="cr-p">Heizplan</span>${heatDur}<ha-icon class="cr-chev" icon="mdi:chevron-right"></ha-icon></div>` +
+        (heatSummary ? `<div class="cr-s cr-plansub" data-plan-toggle>${heatSummary}</div>` : "") +
+        planBlock +
+        (heatExtras.length ? `<div class="cr-s plan-extra">${heatExtras.map((t) => `<div>${t}</div>`).join("")}</div>` : "") +
+        `</div></div></div>`;
     }
+  }
+  // Ohne Heizplan bleibt die Beschreibung als eigene, kürzbare Zeile.
+  let heatInfo = "";
+  if (!planRow && heatSummary) {
+    heatInfo = `<div class="cr-heatinfo">${clamp(`${a.raum}|heat`, [heatSummary, ...heatExtras].join(" · "))}</div>`;
   }
   html += `<div class="cr-sec">${vals}${thermoSlot}${heatInfo}${planRow}</div>` + ventSection;
 
@@ -457,22 +479,22 @@ function crCompactRoom(c) {
   const devs = [];
   const addDev = (d) => devs.push(d);
   if (has(a, "luftentfeuchter_an")) {
-    const parts = [a.luftentfeuchter_an ? "Läuft" : "Aus"];
+    const parts = [];
     if (has(a, "luftentfeuchter_grund") && a.luftentfeuchter_grund) parts.push(plainReason(a.luftentfeuchter_grund));
     const tank = has(a, "luftentfeuchter_tank_fehler") && a.luftentfeuchter_tank_fehler;
     if (tank) parts.push(`<span style="color:${SC_COLOR.red}">Tank voll</span>`);
     addDev({
       key: "dehum", icon: "mdi:air-humidifier", color: tank ? SC_COLOR.red : a.luftentfeuchter_an ? SC_COLOR.blue : SC_COLOR.grey,
-      name: "Luft­entfeuchter", title: "Luftentfeuchter", entityId: ents.luftentfeuchter, text: parts.join(" · "),
+      name: "Luftentfeuchter", title: "Luftentfeuchter", state: a.luftentfeuchter_an ? "Läuft" : "Aus", entityId: ents.luftentfeuchter, text: parts.join(" · "),
       minutes: runtime(a.luftentfeuchter_an, a.luftentfeuchter_seit, a.luftentfeuchter_letzte_laufzeit),
     });
   }
   if (has(a, "klimaanlage_an")) {
-    const parts = [a.klimaanlage_an ? "Läuft" : "Aus"];
+    const parts = [];
     if (has(a, "klimaanlage_grund") && a.klimaanlage_grund) parts.push(plainReason(a.klimaanlage_grund));
     addDev({
       key: "ac", icon: "mdi:air-conditioner", color: a.klimaanlage_an ? SC_COLOR.blue : SC_COLOR.grey,
-      name: "Klima", title: "Klimaanlage", entityId: ents.klimaanlage, text: parts.join(" · "),
+      name: "Klimaanlage", title: "Klimaanlage", state: a.klimaanlage_an ? "Läuft" : "Aus", entityId: ents.klimaanlage, text: parts.join(" · "),
       minutes: runtime(a.klimaanlage_an, a.klimaanlage_seit, a.klimaanlage_letzte_laufzeit),
     });
   }
@@ -486,16 +508,21 @@ function crCompactRoom(c) {
     }
     addDev({
       key: "shower", icon: "mdi:shower-head", color: a.duschen_erkannt ? SC_COLOR.blue : SC_COLOR.grey,
-      name: "Dusche", title: "Dusche", entityId: ents.dusche, text: sub,
+      name: "Dusche", title: "Dusche", state: a.duschen_erkannt ? "Läuft" : "Aus", entityId: ents.dusche, text: sub,
       minutes: runtime(a.duschen_erkannt, a.dusche_seit, a.dusche_letzte_laufzeit),
     });
   }
   if (devs.length) {
     const openKey = c.devOpen && devs.some((d) => d.key === c.devOpen) ? c.devOpen : "";
-    const tiles = devs.map((d) =>
-      `<button type="button" class="cr-dev${openKey === d.key ? " open" : ""}" data-dev="${d.key}" aria-expanded="${openKey === d.key}" style="--c:${d.color}">` +
-      `<span class="cr-ico"><ha-icon icon="${d.icon}"></ha-icon></span><span class="cr-dv">${esc(d.minutes)}</span><span class="cr-dn">${esc(d.name)}</span></button>`
-    ).join("");
+    // Zeilen wie Fenster/Empfehlung, zwei nebeneinander (Raster), der Grund
+    // klappt per Tipp über die volle Breite darunter auf.
+    const tiles = devs.map((d) => {
+      const sub = [d.minutes && d.minutes !== "–" ? d.minutes : "", d.state || ""].filter(Boolean).join(" · ");
+      return `<button type="button" class="cr-dev${openKey === d.key ? " open" : ""}" data-dev="${d.key}" aria-expanded="${openKey === d.key}">` +
+        `${icon(d.icon, d.color)}<span class="cr-dt"><span class="cr-p cr-dn">${esc(d.name)}</span>${sub ? `<span class="cr-s">${esc(sub)}</span>` : ""}</span>` +
+        (d.text ? `<ha-icon class="cr-chev" icon="mdi:chevron-right"></ha-icon>` : "") +
+        `</button>`;
+    }).join("");
     const details = devs.map((d) =>
       `<div class="cr-devdetail${openKey === d.key ? " open" : ""}" data-devd="${d.key}"${d.entityId ? ` data-rowent="${esc(d.entityId)}"` : ""}>` +
       `<span class="cr-p">${esc(d.title)}</span>${d.text ? `<div class="cr-s">${d.text}</div>` : ""}</div>`
@@ -1232,6 +1259,18 @@ class SmartClimateCard extends HTMLElement {
       const slot = this._content.querySelector(".cr-thermo-slot");
       if (slot) slot.appendChild(this._thermoEl);
     }
+    this._markClamped();
+  }
+
+  // Pfeil an gekürzten Texten nur zeigen, wenn wirklich etwas abgeschnitten
+  // ist (oder der Text schon aufgeklappt ist).
+  _markClamped() {
+    if (!this._content) return;
+    this._content.querySelectorAll(".cr-clampwrap").forEach((w) => {
+      const inner = w.querySelector(".cr-clamp");
+      const cut = inner && inner.scrollHeight > inner.clientHeight + 1;
+      w.classList.toggle("can-expand", w.classList.contains("expanded") || !!cut);
+    });
   }
 
   static _css() {
@@ -1417,15 +1456,14 @@ class SmartClimateCard extends HTMLElement {
       }
       .cr-hchip i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); display: block; }
       .cr-sec + .cr-sec { margin-top: 8px; }
-      .cr-devs { display: flex; gap: 4px; padding: 10px 0 8px; }
+      .cr-devs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); column-gap: 10px; }
       .cr-dev {
-        flex: 1 1 0; min-width: 0; background: none; border: 0; padding: 2px 0; margin: 0; font: inherit; color: inherit;
-        cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; -webkit-tap-highlight-color: transparent;
+        min-width: 0; background: none; border: 0; padding: 7px 0; margin: 0; font: inherit; color: inherit; text-align: left;
+        cursor: pointer; display: flex; align-items: center; gap: 10px; -webkit-tap-highlight-color: transparent;
       }
-      .cr-dev .cr-ico { width: 44px; height: 44px; --mdc-icon-size: 24px; }
-      .cr-dev.open .cr-ico { box-shadow: 0 0 0 2px var(--c); }
-      .cr-dv { font-weight: 500; white-space: nowrap; }
-      .cr-dn { font-size: 0.8em; color: var(--secondary-text-color, #727272); max-width: 100%; text-align: center; line-height: 1.25; hyphens: manual; overflow-wrap: normal; }
+      .cr-dt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+      .cr-dt > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .cr-dev.open .cr-chev, .cr-clampwrap.expanded .cr-clamp-chev { transform: rotate(90deg); }
       .cr-devdetail { display: none; border-top: 1px solid var(--divider-color, #e0e0e0); padding: 8px 2px 10px; cursor: pointer; }
       .cr-devdetail.open { display: block; }
       .cr-sec { background: transparent; border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.35)); border-radius: 14px; padding: 0 10px; }
@@ -1447,8 +1485,11 @@ class SmartClimateCard extends HTMLElement {
         color: var(--c); background: rgba(127, 127, 127, 0.18);
         background: color-mix(in srgb, var(--c) 20%, transparent);
       }
-      .cr-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; cursor: pointer; }
-      .cr-clamp.expanded { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
+      .cr-clampwrap { display: flex; align-items: flex-end; gap: 4px; cursor: pointer; }
+      .cr-clamp { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+      .cr-clampwrap.expanded .cr-clamp { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
+      .cr-clamp-chev { display: none; flex: none; --mdc-icon-size: 20px; }
+      .cr-clampwrap.can-expand .cr-clamp-chev { display: inline-flex; }
       .cr-gl { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
       .cr-bar { position: relative; height: 5px; border-radius: 3px; background: var(--divider-color, #cfcfcf); margin: 6px 0 2px; }
       .cr-band { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--success-color, #4caf50); opacity: 0.55; }
@@ -1468,8 +1509,12 @@ class SmartClimateCard extends HTMLElement {
       .plan-now { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary-text-color, #000); }
       .plan-scale { position: relative; height: 1.2em; margin-top: 3px; font-size: 0.75em; color: var(--secondary-text-color, #727272); }
       .plan-scale span { position: absolute; transform: translateX(-50%); }
-      .plan-times { margin-top: 2px; font-size: 0.85em; line-height: 1.5; color: var(--secondary-text-color, #727272); }
-      .plan-t { display: inline-block; margin-right: 12px; white-space: nowrap; }
+      .plan-times {
+        margin-top: 2px; font-size: 0.85em; line-height: 1.5; color: var(--secondary-text-color, #727272);
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); column-gap: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .plan-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .plan-dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; }
       .cr-plan .cr-t { min-width: 0; }
       .cr-plansum { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
@@ -1477,7 +1522,10 @@ class SmartClimateCard extends HTMLElement {
       .cr-heatinfo { border-top: 1px solid var(--divider-color, #e0e0e0); padding: 7px 0; }
       .cr-heatinfo + .cr-plan { border-top: 1px solid var(--divider-color, #e0e0e0); }
       .cr-planfold.open .cr-chev { transform: rotate(90deg); }
-      .cr-planfold:not(.open) .plan-times { display: none; }
+      .cr-planfold:not(.open) .plan-times, .cr-planfold:not(.open) .plan-extra { display: none; }
+      .cr-plansub { cursor: pointer; margin: 1px 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .cr-planfold.open .cr-plansub { white-space: normal; }
+      .plan-extra { margin-top: 4px; line-height: 1.4; }
       .cr-v.cr-big { font-size: 1.6em; line-height: 1.1; }
       .cr-v.cr-gv { flex: none; width: 6.4em; text-align: right; }
       .cr-v.cr-gv.cr-big { width: 4em; }
