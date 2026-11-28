@@ -436,7 +436,7 @@ hat; die Heizung hat keine eigene Zeile, Presets und Sollwert zeigen Modus und S
 Fenster/Empfehlung untereinander, mit Laufzeit und Zustand in der Zweitzeile. Ein
 Tipp auf Luftentfeuchter oder Klimaanlage klappt direkt darunter den Grund auf (ein voller Wassertank färbt das Luftentfeuchter-Symbol rot).
 Die Dusche hat nur zwei Zustände (Symbol blau = läuft) und klappt nicht auf: die Zweitzeile zeigt Startzeit und Dauer
-("06:58 · 7 Min", während der Dusche "seit 06:58 · 3 Min"), ein Tipp öffnet die Detailansicht von "Dusche aktiv".
+("Letzter Start 06:58 · 7 Min", während der Dusche "Luftfeuchtigkeit steigt schnell · seit 06:58 · 3 Min"; bei wenig Platz bricht die Zeile um), ein Tipp öffnet die Detailansicht von "Dusche aktiv".
 Es ist immer nur ein Bereich je Raum aufgeklappt (Heizplan, Begründung der Empfehlung, Gerät): Öffnen klappt den anderen zu.
 Überall, wo sich etwas aufklappen lässt, steht ein Pfeil (bei gekürzten Texten nur, wenn wirklich etwas abgeschnitten ist, vertikal mittig neben dem Text); ein Tipp auf den aufgeklappten Text öffnet das Detailfenster des Geräts. Die Benachrichtigungsmethoden stehen ab 1.33.0 nicht mehr als Abschnitt im Dialog, sondern in einem Menü hinter dem Glocken-Symbol oben rechts. Die
 Symbole sind MDI-Symbole, die Farben kommen aus dem Theme (`--success-color`, `--warning-color`,

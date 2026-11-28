@@ -509,11 +509,14 @@ function crCompactRoom(c) {
     const startDate = startIso ? new Date(startIso) : null;
     const start = startDate && !Number.isNaN(startDate.getTime()) ? shortTimeStr(startDate, c.todayStr) : "";
     const dur = runtime(a.duschen_erkannt, a.dusche_seit, a.dusche_letzte_laufzeit);
-    const line = [start ? (a.duschen_erkannt ? `seit ${start}` : start) : "", dur !== "–" ? dur : ""].filter(Boolean).join(" · ");
+    const line = (a.duschen_erkannt
+      ? ["Luftfeuchtigkeit steigt schnell", start ? `seit ${start}` : "", dur !== "–" ? dur : ""]
+      : [start ? `Letzter Start ${start}` : "", dur !== "–" ? dur : ""]).filter(Boolean).join(" · ");
     addDev({
       key: "shower", icon: "mdi:shower-head", color: a.duschen_erkannt ? SC_COLOR.blue : SC_COLOR.grey,
       name: "Dusche", title: "Dusche", entityId: ents.dusche, text: "",
       line: line || (a.duschen_erkannt ? "Läuft" : "Aus"),
+      wrap: true,
     });
   }
   if (devs.length) {
@@ -526,7 +529,7 @@ function crCompactRoom(c) {
         ? ` data-dev="${d.key}" aria-expanded="${openKey === d.key}"`
         : d.entityId ? ` data-rowent="${esc(d.entityId)}"` : "";
       const btn = `<button type="button" class="cr-dev${openKey === d.key ? " open" : ""}"${attrs}>` +
-        `${icon(d.icon, d.color)}<span class="cr-dt"><span class="cr-p cr-dn">${esc(d.name)}</span>${sub ? `<span class="cr-s">${esc(sub)}</span>` : ""}</span>` +
+        `${icon(d.icon, d.color)}<span class="cr-dt"><span class="cr-p cr-dn">${esc(d.name)}</span>${sub ? `<span class="cr-s${d.wrap ? " cr-wrap" : ""}">${esc(sub)}</span>` : ""}</span>` +
         (d.text ? `<ha-icon class="cr-chev" icon="mdi:chevron-right"></ha-icon>` : "") +
         `</button>`;
       const detail = d.text
@@ -1518,6 +1521,7 @@ class SmartClimateCard extends HTMLElement {
       }
       .cr-dt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
       .cr-dt > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .cr-dt > span.cr-wrap { white-space: normal; overflow: visible; }
       .cr-dev.open .cr-chev, .cr-clampwrap.expanded .cr-clamp-chev { transform: rotate(90deg); }
       .cr-devdetail { display: none; padding: 0 2px 10px 42px; cursor: pointer; }
       .cr-devdetail.open { display: block; }
