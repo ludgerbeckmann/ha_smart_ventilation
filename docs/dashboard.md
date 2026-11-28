@@ -431,11 +431,14 @@ Heizungszustands (gewollter Modus seit wann, Grund, z. B. "Gebäudeschutz seit 1
 wie lange das Ventil heute tatsächlich geheizt hat (`hvac_action` "heating", ersatzweise `command_value` > 0;
 nicht die Zeit im Comfort-Modus), darunter der Balken. Der Pfeil klappt die Wechselzeiten (in Spalten,
 bündig untereinander) und die Zusätze auf (gelernte Nutzung, verhinderter Comfort, Übersteuerung); (2)
-Fenster und Empfehlung mit Begründung; (3) die Geräte (Luftentfeuchter, Klimaanlage, Dusche - nur was der Raum
+Fenster und Empfehlung (Überschrift allein, darunter "seit ..." und die auf zwei Zeilen gekürzte Begründung); (3) die Geräte (Luftentfeuchter, Klimaanlage, Dusche - nur was der Raum
 hat; die Heizung hat keine eigene Zeile, Presets und Sollwert zeigen Modus und Sollstellung) als Zeilen wie
-Fenster/Empfehlung, ab ca. 360 px Breite zwei nebeneinander, mit Laufzeit und Zustand in der Zweitzeile. Ein
-Tipp auf ein Gerät klappt darunter den Grund auf (ein voller Wassertank färbt das Luftentfeuchter-Symbol rot),
-immer nur einer je Raum; überall, wo sich etwas aufklappen lässt, steht ein Pfeil (bei gekürzten Texten nur, wenn wirklich etwas abgeschnitten ist); ein Tipp auf den aufgeklappten Text öffnet das Detailfenster des Geräts. Die Benachrichtigungsmethoden stehen ab 1.33.0 nicht mehr als Abschnitt im Dialog, sondern in einem Menü hinter dem Glocken-Symbol oben rechts. Die
+Fenster/Empfehlung untereinander, mit Laufzeit und Zustand in der Zweitzeile. Ein
+Tipp auf Luftentfeuchter oder Klimaanlage klappt direkt darunter den Grund auf (ein voller Wassertank färbt das Luftentfeuchter-Symbol rot).
+Die Dusche hat nur zwei Zustände (Symbol blau = läuft) und klappt nicht auf: die Zweitzeile zeigt Startzeit und Dauer
+("06:58 · 7 Min", während der Dusche "seit 06:58 · 3 Min"), ein Tipp öffnet die Detailansicht von "Dusche aktiv".
+Es ist immer nur ein Bereich je Raum aufgeklappt (Heizplan, Begründung der Empfehlung, Gerät): Öffnen klappt den anderen zu.
+Überall, wo sich etwas aufklappen lässt, steht ein Pfeil (bei gekürzten Texten nur, wenn wirklich etwas abgeschnitten ist, vertikal mittig neben dem Text); ein Tipp auf den aufgeklappten Text öffnet das Detailfenster des Geräts. Die Benachrichtigungsmethoden stehen ab 1.33.0 nicht mehr als Abschnitt im Dialog, sondern in einem Menü hinter dem Glocken-Symbol oben rechts. Die
 Symbole sind MDI-Symbole, die Farben kommen aus dem Theme (`--success-color`, `--warning-color`,
 `--error-color`, `--info-color`). Die normale Raumansicht der Karte bleibt unverändert (Tabellen).
 Der Dialog ist nicht einklappbar; ein langer Inhalt scrollt im Dialog, das Kreuz bleibt stehen. Er schließt per Kreuz, Tippen neben den Dialog oder Esc, und
