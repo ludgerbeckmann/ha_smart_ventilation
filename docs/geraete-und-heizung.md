@@ -312,9 +312,16 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
     Erreichen des Sollwerts; Läufe mit offenem Fenster oder manueller
     Änderung zählen nicht). Aus dem **Median der letzten 10 Läufe** (ab 2
     Läufen) ergibt sich die Aufheizrate in K/h. Die Vorheizzeit ist dann
-    `(Comfort-Sollwert − Ist-Temperatur) ÷ Rate × 1,1`, höchstens 6 Stunden,
-    und wird bei jeder Neubewertung neu gerechnet (ist der Raum schon warm,
-    entfällt sie). Bis genug Läufe vorliegen, gilt die feste Vorheizzeit. Die
+    `(Comfort-Sollwert − Ist-Temperatur) ÷ Rate × 1,1`, seit 1.35.10 höchstens
+    **60 Min. (Heizkörper) bzw. 120 Min. (Fußbodenheizung)** (die feste, selbst
+    eingestellte Zeit wird nicht gekürzt), und wird bei jeder Neubewertung neu
+    gerechnet (ist der Raum schon warm, entfällt sie). **Einmal begonnenes
+    Vorheizen bleibt bis zum Beginn der Nutzung bzw. des Zeitplan-Comforts
+    bestehen** (seit 1.35.10; vorher konnte der Raum zwischen Comfort und
+    Standby hin- und herspringen, weil die Vorheizzeit mit steigender
+    Temperatur schrumpft). Für einen Zeitplan-Comfort wird nicht vorgeheizt,
+    wenn das Gelernte für die Zielstunde sagt, dass der Raum dann nicht genutzt
+    wird. Bis genug Läufe vorliegen, gilt die feste Vorheizzeit. Die
     Außentemperatur fließt nicht ein. Der Dienst `reset_usage_learning`
     verwirft auch die Aufheizrate.
   - `heizung_grund` zeigt "Zeitplan: Vorheizen (Comfort beginnt in X Min.)"

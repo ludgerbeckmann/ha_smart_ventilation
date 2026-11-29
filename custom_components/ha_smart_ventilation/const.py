@@ -319,6 +319,14 @@ DEFAULT_HEATING_PREHEAT_MINUTES = {
     HEATING_TYPE_RADIATOR: 20,
     HEATING_TYPE_FLOOR: 120,
 }
+# Obergrenze der AUTOMATISCHEN Vorheizzeit (Minuten): die aus der gelernten
+# Aufheizrate berechnete Zeit kann bei langsamen Läufen auf viele Stunden
+# anwachsen (Lektion 193); die feste, vom Nutzer gesetzte Zeit bleibt
+# davon unberührt.
+HEATING_PREHEAT_AUTO_MAX_MINUTES = {
+    HEATING_TYPE_RADIATOR: 60,
+    HEATING_TYPE_FLOOR: 120,
+}
 DEFAULT_HEATING_PREHEAT_AUTO = True
 DEFAULT_HEATING_TRIGGER_PROFILE = "comfort"
 DEFAULT_HEATING_TRIGGER_ON_DELAY_MINUTES = 5

@@ -102,6 +102,7 @@ from .const import (
     CONF_HEATING_PREHEAT_MINUTES,
     DEFAULT_HEATING_PREHEAT_AUTO,
     DEFAULT_HEATING_PREHEAT_MINUTES,
+    HEATING_PREHEAT_AUTO_MAX_MINUTES,
     DEFAULT_HEATING_TRIGGER_PROFILE,
     DEFAULT_HEATING_TRIGGER_ON_DELAY_MINUTES,
     DEFAULT_HEATING_TRIGGER_HOLD_MINUTES,
@@ -510,6 +511,12 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         self._heating_plan_cache: tuple | None = None
         self._comfort_setpoint_cache: float | None = None
         self._preheating = False
+        # Vorheizen wird einmal gestartet und bleibt bis zum Beginn der Nutzung
+        # bzw. des Zeitplan-Comforts bestehen (Lektion 193) - sonst schrumpft
+        # die Vorheizzeit mit der steigenden Temperatur und schaltet zwischen
+        # Comfort und Standby hin und her.
+        self._preheat_until = None
+        self._schedule_preheat_until = None
         # Lernsignal des aktuellen Handeingriffs ("used" = von Hand auf
         # Comfort, "unused" = bewusst abgesenkt, None = unbekannt/keiner).
         self._manual_usage_signal: str | None = None
@@ -2253,7 +2260,7 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                 else None
             )
             if auto is not None:
-                return auto
+                return min(auto, HEATING_PREHEAT_AUTO_MAX_MINUTES[htype])
         configured = self._config.get(CONF_HEATING_PREHEAT_MINUTES)
         try:
             fixed = int(configured) if configured else 0
@@ -2269,14 +2276,44 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         nicht)."""
         mode = self._get_scheduled_heating_mode()
         if mode == "comfort" or self._preheat_lead <= 0:
+            self._schedule_preheat_until = None
             return mode
-        ahead = self._get_scheduled_heating_mode(
-            dt_util.now() + timedelta(minutes=self._preheat_lead)
-        )
-        if ahead == "comfort":
+        now = dt_util.now()
+        if self._schedule_preheat_until is not None:
+            if now < self._schedule_preheat_until:
+                # Einmal begonnenes Vorheizen läuft bis zum Comfort-Start durch.
+                self._preheating = True
+                return "comfort"
+            self._schedule_preheat_until = None
+        ahead_at = now + timedelta(minutes=self._preheat_lead)
+        ahead = self._get_scheduled_heating_mode(ahead_at)
+        if ahead == "comfort" and not self._learned_unused_at(ahead_at):
+            # Comfort-Start suchen (Minutenraster), damit der Vorlauf bis
+            # dahin festgehalten werden kann.
+            start = self._preheat_lead
+            for minute in range(1, self._preheat_lead + 1):
+                if self._get_scheduled_heating_mode(now + timedelta(minutes=minute)) == "comfort":
+                    start = minute
+                    break
+            self._schedule_preheat_until = now + timedelta(minutes=start)
             self._preheating = True
             return "comfort"
         return mode
+
+    def _learned_unused_at(self, when) -> bool:
+        """True, wenn das Gelernte für den Zeitpunkt `when` sicher sagt, dass
+        der Raum dann NICHT genutzt wird (dann wird für einen Zeitplan-Comfort
+        dort nicht vorgeheizt - das Gelernte hätte Vorrang und Comfort
+        wieder beenden)."""
+        if not self._usage_learning_available() or not self._effective(
+            CONF_USAGE_LEARNING_ENABLED, DEFAULT_USAGE_LEARNING_ENABLED
+        ):
+            return False
+        threshold, min_days = self._usage_params()
+        return (
+            self._usage.is_used(self._usage_day_type(when), when.hour, threshold, min_days)
+            is False
+        )
 
     def _heating_valve_active(self, entity_id: str) -> bool | None:
         """Heizt das Ventil gerade? hvac_action "heating", ersatzweise
@@ -2487,11 +2524,22 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         used = self._usage.is_used(day_type, now.hour, threshold, min_days)
         if used is None:
             return None
-        if not used and self._preheat_lead > 0:
+        if used:
+            self._preheat_until = None
+        elif self._preheat_lead > 0 or self._preheat_until is not None:
+            if self._preheat_until is not None and now < self._preheat_until:
+                # Einmal begonnenes Vorheizen läuft bis zum Beginn der
+                # Nutzung durch (sonst schaltet die mit der Temperatur
+                # schrumpfende Vorheizzeit hin und her).
+                self._preheating = True
+                self._usage_note = "Comfort beginnt bald"
+                return "comfort"
+            self._preheat_until = None
             ahead = now + timedelta(minutes=self._preheat_lead)
-            if self._usage.is_used(
+            if self._preheat_lead > 0 and self._usage.is_used(
                 self._usage_day_type(ahead), ahead.hour, threshold, min_days
             ):
+                self._preheat_until = ahead.replace(minute=0, second=0, microsecond=0)
                 self._preheating = True
                 self._usage_note = "Comfort beginnt bald"
                 return "comfort"
