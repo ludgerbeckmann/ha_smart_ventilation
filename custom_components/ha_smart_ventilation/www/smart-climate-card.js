@@ -281,7 +281,7 @@ function planHtml(plan, now, compact, history) {
   let legend = times;
   if (times.length > 9) {
     const rest = times.slice(8).map((t) => t.replace(/<[^>]*>/g, "").trim()).join(", ");
-    legend = [...times.slice(0, 8), `<span class="plan-t" title="${esc(rest)}">…</span>`];
+    legend = [...times.slice(0, 8), `<span class="plan-t plan-more" title="${esc(rest)}">…</span>`];
   }
   const nowPct = (nowMin / 1440) * 100;
   const tick = (h) =>
@@ -329,7 +329,13 @@ function crCompactRoom(c) {
     if (o.chip && !o.chipTop) right = chipHtml;
     else if (o.right) right = `<span class="cr-v"${o.rightColor ? ` style="color:${o.rightColor}"` : ""}>${o.right}</span>`;
     const pre = o.subPre ? `<div class="cr-s">${o.subPre}</div>` : "";
-    return `<div class="cr-row${o.entityId ? " cr-link" : ""}"${o.entityId ? ` data-rowent="${esc(o.entityId)}"` : ""}>${icon(o.icon, o.color)}<div class="cr-t"><div class="cr-p${o.chipTop ? " cr-ptop" : ""}"><span>${named(o.entityId, o.title)}${o.titleExtra ? ` <span class="cr-s">${o.titleExtra}</span>` : ""}</span>${o.chipTop ? chipHtml : ""}</div>${pre}${sub}</div>${right}</div>`;
+    const titleHtml = `<div class="cr-p"><span>${named(o.entityId, o.title)}${o.titleExtra ? ` <span class="cr-s">${o.titleExtra}</span>` : ""}</span></div>`;
+    // Mit Chip: Überschrift und erste Statuszeile links, der Chip steht
+    // vertikal mittig dazu; weitere Zeilen (Begründung) laufen darunter.
+    const body = o.chipTop
+      ? `<div class="cr-hd"><div class="cr-hdl">${titleHtml}${pre || sub}</div>${chipHtml}</div>${pre ? sub : ""}`
+      : `${titleHtml}${pre}${sub}`;
+    return `<div class="cr-row${o.entityId ? " cr-link" : ""}"${o.entityId ? ` data-rowent="${esc(o.entityId)}"` : ""}>${icon(o.icon, o.color)}<div class="cr-t">${body}</div>${right}</div>`;
   };
 
   // Zeile mit Normalbereich-Balken: Bereich grün hinterlegt, Punkt = aktueller Wert.
@@ -376,7 +382,9 @@ function crCompactRoom(c) {
       title: "Fenster",
       entityId: c.windowEntity,
       sub: known ? `${open ? "geöffnet" : "geschlossen"}${c.windowChangedTime !== "–" ? ` seit ${esc(c.windowChangedTime)}` : ""}` : "unbekannt",
-      right: known ? (open ? "Geöffnet" : "Geschlossen") : "–",
+      chip: known ? (open ? "Geöffnet" : "Geschlossen") : "–",
+      chipTop: true,
+      chipColor: open ? SC_COLOR.blue : SC_COLOR.grey,
     });
     vent += row({
       icon: "mdi:bell-outline",
@@ -577,8 +585,9 @@ function crCompactRoom(c) {
       const chip = `<span class="cr-chip" style="--c:${d.on ? SC_COLOR.blue : SC_COLOR.grey}">${d.on ? "Läuft" : "Aus"}</span>`;
       const attrs = d.entityId ? ` data-rowent="${esc(d.entityId)}"` : "";
       return `<button type="button" class="cr-dev"${attrs}>` +
-        `${icon(d.icon, d.color)}<span class="cr-dt"><span class="cr-p cr-dn cr-ptop"><span>${esc(d.name)}</span>${chip}</span>` +
+        `${icon(d.icon, d.color)}<span class="cr-dt"><span class="cr-hd cr-dhd"><span class="cr-hdl"><span class="cr-p cr-dn">${esc(d.name)}</span>` +
         (sub ? `<span class="cr-s cr-wrap">${esc(sub)}</span>` : "") +
+        `</span>${chip}</span>` +
         (d.text ? `<span class="cr-s cr-wrap">${parenBreak(d.text)}</span>` : "") +
         `</span></button>`;
     }).join("");
@@ -1500,8 +1509,12 @@ class SmartClimateCard extends HTMLElement {
       .cr-dt > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .cr-dt > span.cr-wrap { white-space: normal; overflow: visible; }
       .cr-clampwrap.expanded .cr-clamp-chev { transform: rotate(90deg); }
-      .cr-ptop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-      .cr-ptop > .cr-chip { flex: none; }
+      .cr-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .cr-hd > .cr-chip { flex: none; }
+      .cr-hdl { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+      .cr-dt > span.cr-dhd { overflow: visible; white-space: normal; flex-direction: row; }
+      .cr-dt .cr-hdl > span { overflow: hidden; text-overflow: ellipsis; }
+      .cr-dt .cr-hdl > span.cr-wrap { white-space: normal; overflow: visible; }
       .plan-learned > div + div, .plan-extra > div + div { margin-top: 2px; }
       .plan-learned { margin-top: 2px; }
       .cr-sec { background: transparent; border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.35)); border-radius: 14px; padding: 0 10px; }
@@ -1548,11 +1561,12 @@ class SmartClimateCard extends HTMLElement {
       .plan-scale { position: relative; height: 1.2em; margin-top: 3px; font-size: 0.75em; color: var(--secondary-text-color, #727272); }
       .plan-scale span { position: absolute; transform: translateX(-50%); }
       .plan-times {
-        margin-top: 2px; font-size: 0.78em; line-height: 1.6; color: var(--secondary-text-color, #727272);
-        display: grid; grid-template-columns: repeat(auto-fill, minmax(max(96px, calc((100% - 16px) / 3)), 1fr)); column-gap: 8px;
+        margin-top: 2px; font-size: 0.86em; line-height: 1.35; color: var(--secondary-text-color, #727272);
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(max(96px, calc((100% - 16px) / 3)), 1fr)); column-gap: 8px; row-gap: 1px;
         font-variant-numeric: tabular-nums;
       }
       .plan-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .plan-more { font-weight: 700; font-size: 1.35em; line-height: 0.9; color: var(--primary-text-color, #212121); }
       .plan-dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; }
       .cr-plan .cr-t { min-width: 0; }
       .cr-plansum { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
