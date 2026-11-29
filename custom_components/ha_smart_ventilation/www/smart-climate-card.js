@@ -518,8 +518,9 @@ function crCompactRoom(c) {
     if (tank) parts.push(`<span style="color:${SC_COLOR.red}">Tank voll</span>`);
     addDev({
       key: "dehum", icon: "mdi:air-humidifier", color: tank ? SC_COLOR.red : a.luftentfeuchter_an ? SC_COLOR.blue : SC_COLOR.grey,
-      name: "Luftentfeuchter", title: "Luftentfeuchter", state: a.luftentfeuchter_an ? "Läuft" : "Aus", entityId: ents.luftentfeuchter, text: parts.join(" · "),
+      name: "Luftentfeuchter", title: "Luftentfeuchter", on: !!a.luftentfeuchter_an, entityId: ents.luftentfeuchter, text: parts.join(" · "),
       minutes: runtime(a.luftentfeuchter_an, a.luftentfeuchter_seit, a.luftentfeuchter_letzte_laufzeit),
+      start: a.luftentfeuchter_letzter_start || a.luftentfeuchter_seit || "",
     });
   }
   if (has(a, "klimaanlage_an")) {
@@ -527,38 +528,39 @@ function crCompactRoom(c) {
     if (has(a, "klimaanlage_grund") && a.klimaanlage_grund) parts.push(plainReason(a.klimaanlage_grund));
     addDev({
       key: "ac", icon: "mdi:air-conditioner", color: a.klimaanlage_an ? SC_COLOR.blue : SC_COLOR.grey,
-      name: "Klimaanlage", title: "Klimaanlage", state: a.klimaanlage_an ? "Läuft" : "Aus", entityId: ents.klimaanlage, text: parts.join(" · "),
+      name: "Klimaanlage", title: "Klimaanlage", on: !!a.klimaanlage_an, entityId: ents.klimaanlage, text: parts.join(" · "),
       minutes: runtime(a.klimaanlage_an, a.klimaanlage_seit, a.klimaanlage_letzte_laufzeit),
+      start: a.klimaanlage_letzter_start || a.klimaanlage_seit || "",
     });
   }
   // Die Heizung hat keine Kachel: Presets, Sollwert, Beschreibung und Heizplan
   // stehen schon in der ersten Karte.
   if (has(a, "duschen_erkannt")) {
-    // Nur zwei Zustände (läuft/aus, an der Symbolfarbe erkennbar): kein
-    // Aufklappen, die Startzeit steht direkt in der Zeile.
-    const startIso = a.duschen_erkannt && a.dusche_seit ? a.dusche_seit : has(a, "dusche_letzter_start") ? a.dusche_letzter_start : "";
-    const startDate = startIso ? new Date(startIso) : null;
-    const start = startDate && !Number.isNaN(startDate.getTime()) ? shortTimeStr(startDate, c.todayStr) : "";
-    const dur = runtime(a.duschen_erkannt, a.dusche_seit, a.dusche_letzte_laufzeit);
-    const line = (a.duschen_erkannt
-      ? ["Luftfeuchtigkeit steigt schnell", start ? `seit ${start}` : "", dur !== "–" ? dur : ""]
-      : [start ? `Letzter Start ${start}` : "", dur !== "–" ? dur : ""]).filter(Boolean).join(" · ");
     addDev({
       key: "shower", icon: "mdi:shower-head", color: a.duschen_erkannt ? SC_COLOR.blue : SC_COLOR.grey,
-      name: "Dusche", title: "Dusche", entityId: ents.dusche, text: "",
-      line: line || (a.duschen_erkannt ? "Läuft" : "Aus"),
-      wrap: true,
+      name: "Dusche", title: "Dusche", on: !!a.duschen_erkannt, entityId: ents.dusche,
+      text: a.duschen_erkannt ? "Luftfeuchtigkeit steigt schnell" : "",
+      minutes: runtime(a.duschen_erkannt, a.dusche_seit, a.dusche_letzte_laufzeit),
+      start: (a.duschen_erkannt && a.dusche_seit) || (has(a, "dusche_letzter_start") ? a.dusche_letzter_start : "") || "",
     });
   }
   if (devs.length) {
     // Zeilen wie Fenster/Empfehlung untereinander: Laufzeit/Zustand, darunter
     // der Grund als eigene Zeile (kein Aufklappen); Tipp öffnet die Detailansicht.
     const tiles = devs.map((d) => {
-      const sub = d.line !== undefined ? d.line : [d.minutes && d.minutes !== "–" ? d.minutes : "", d.state || ""].filter(Boolean).join(" · ");
+      // Statuszeile: "Laufzeit: 12 Min · Letzter Start 10:14"; der Zustand
+      // (Läuft/Aus) steht als Chip rechts neben dem Namen.
+      const startDate = d.start ? new Date(d.start) : null;
+      const start = startDate && !Number.isNaN(startDate.getTime()) ? shortTimeStr(startDate, c.todayStr) : "";
+      const sub = [
+        d.minutes && d.minutes !== "–" ? `Laufzeit: ${d.minutes}` : "",
+        start ? `Letzter Start ${start}` : "",
+      ].filter(Boolean).join(" · ");
+      const chip = `<span class="cr-chip" style="--c:${d.on ? SC_COLOR.blue : SC_COLOR.grey}">${d.on ? "Läuft" : "Aus"}</span>`;
       const attrs = d.entityId ? ` data-rowent="${esc(d.entityId)}"` : "";
       return `<button type="button" class="cr-dev"${attrs}>` +
-        `${icon(d.icon, d.color)}<span class="cr-dt"><span class="cr-p cr-dn">${esc(d.name)}</span>` +
-        (sub ? `<span class="cr-s${d.wrap ? " cr-wrap" : ""}">${esc(sub)}</span>` : "") +
+        `${icon(d.icon, d.color)}<span class="cr-dt"><span class="cr-p cr-dn cr-ptop"><span>${esc(d.name)}</span>${chip}</span>` +
+        (sub ? `<span class="cr-s cr-wrap">${esc(sub)}</span>` : "") +
         (d.text ? `<span class="cr-s cr-wrap">${d.text}</span>` : "") +
         `</span></button>`;
     }).join("");
