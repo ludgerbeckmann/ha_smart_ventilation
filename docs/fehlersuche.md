@@ -215,3 +215,5 @@ Log-Zeilen von Hand abgeschrieben werden müssen:
   sie informiert nur. Falls du motorisierte Fenster hast, kannst du den
   `binary_sensor` als Trigger in einer eigenen Automation verwenden, um
   `cover.open_cover` / `cover.close_cover` aufzurufen.
+
+**Reste alter Raum-Temperaturen (seit 1.35.18):** Im Preset-System (global) entfernt die Integration beim Start Comfort-/Standby-/Nacht-Temperatur und Heizschwelle aus den Raum-Einträgen, weil dort der Raumregler die Sollwerte vorgibt. Im Setpoint-System bleiben solche Werte unberührt.
