@@ -200,6 +200,8 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
   Raumtyp. Das Feld "Heizungs-Entität" ist ausgeblendet, solange
   "Temperaturquelle auch als Heizung" aktiv ist (dort wird es ignoriert).
 
+  Comfort und Standby richten sich nach dem Tag selbst (Samstag/Sonntag = Wochenende). Die **Nacht** richtet sich seit 1.35.19 nach dem **Folgetag**: Die Wochenende-Zeit gilt am Freitag- und Samstagabend (vor einem freien Tag), die Werktag-Zeit von Sonntag bis Donnerstag.
+
   | Raumtyp | Comfort / Standby / Nacht | Startzeiten Werktag / Wochenende |
   |---|---|---|
   | Wohnraum | 21 / 18 / 17 °C | Comfort 06:30 / 08:00, Nacht 22:30 / 23:30 |
