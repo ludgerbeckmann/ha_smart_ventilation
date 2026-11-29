@@ -2492,7 +2492,7 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
 
         candidates = {h * 60 for h in range(25)}
         if sched_on:
-            for start, _order, _mode in self._scheduled_profile_starts(now.weekday() >= 5):
+            for start, _order, _mode in self._scheduled_profile_starts(now.weekday()):
                 candidates.add(start.hour * 60 + start.minute)
         if lead > 0:
             candidates |= {c - lead for c in list(candidates)}
@@ -2863,25 +2863,32 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         Profil des heutigen Tages genommen (Umlauf). `at` bewertet einen
         anderen Zeitpunkt (Vorheizen, Lektion 136)."""
         now = at or dt_util.now()
-        today = self._scheduled_profile_starts(now.weekday() >= 5)
+        today = self._scheduled_profile_starts(now.weekday())
         current_time = now.time()
         started = [(start, order, mode) for start, order, mode in today if start <= current_time]
         if started:
             return max(started)[2]
-        yesterday = self._scheduled_profile_starts((now.weekday() - 1) % 7 >= 5)
+        yesterday = self._scheduled_profile_starts((now.weekday() - 1) % 7)
         if yesterday:
             return max(yesterday)[2]
         if today:
             return max(today)[2]
         return None
 
-    def _scheduled_profile_starts(self, is_weekend: bool) -> list:
-        """Liefert die konfigurierten Profil-Startzeiten für Werktag bzw.
-        Wochenende als Liste von (Startzeit, Reihenfolge, Modus) - nur
-        Profile mit gültiger Startzeit. Die Reihenfolge entscheidet nur bei
-        exakt gleicher Startzeit (später in der Liste gewinnt: Nacht vor
-        Standby vor Comfort)."""
-        suffix = "WEEKEND" if is_weekend else "WEEKDAY"
+    def _scheduled_profile_starts(self, weekday: int) -> list:
+        """Liefert die konfigurierten Profil-Startzeiten für den Tag mit dem
+        Wochentag `weekday` (0 = Montag) als Liste von (Startzeit,
+        Reihenfolge, Modus) - nur Profile mit gültiger Startzeit. Die
+        Reihenfolge entscheidet nur bei exakt gleicher Startzeit (später in
+        der Liste gewinnt: Nacht vor Standby vor Comfort).
+
+        Komfort und Standby richten sich nach dem Tag selbst (Samstag/
+        Sonntag = Wochenende), die Nacht (Eco) nach dem FOLGETAG: sie gilt
+        bis zum nächsten Morgen, "Wochenende-Nacht" heißt also "vor einem
+        freien Tag" (Freitag- und Samstagabend), Sonntagabend zählt als
+        Werktag-Nacht (seit 1.35.19)."""
+        suffix = "WEEKEND" if weekday >= 5 else "WEEKDAY"
+        night_suffix = "WEEKEND" if (weekday + 1) % 7 >= 5 else "WEEKDAY"
         keys = (
             ("comfort", {"WEEKDAY": CONF_HEATING_COMFORT_START_WEEKDAY, "WEEKEND": CONF_HEATING_COMFORT_START_WEEKEND}),
             ("standby", {"WEEKDAY": CONF_HEATING_STANDBY_START_WEEKDAY, "WEEKEND": CONF_HEATING_STANDBY_START_WEEKEND}),
@@ -2889,7 +2896,9 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         )
         result = []
         for order, (mode, by_suffix) in enumerate(keys):
-            raw = self._effective(by_suffix[suffix], None)
+            raw = self._effective(
+                by_suffix[night_suffix if mode == "night" else suffix], None
+            )
             start = dt_util.parse_time(raw) if raw else None
             if start is not None:
                 result.append((start, order, mode))
