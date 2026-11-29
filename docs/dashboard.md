@@ -423,10 +423,10 @@ der Dialogfarbe von Home Assistant (`--ha-dialog-surface-background`, sonst Kart
 neben den Dialog oder Esc.
 
 Der Dialog zeigt den Raum in einer kompakten Ansicht im Home-Assistant-Stil (ohne Übersicht
-und Außen-Messwerte), in drei Karten ohne Abschnittsüberschriften: (1) Heizung (seit 1.35.9): Temperatur
+und Außen-Messwerte), in drei Karten ohne Abschnittsüberschriften: (1) Raumklima (seit 1.35.11): Temperatur
 (mit Balken für den Normalbereich; der Taupunkt steht als kleine graue Zeile darunter), darunter die
-Heizungssteuerung und der Heizplan - Räume ohne Heizung zeigen die Temperatur stattdessen in der nächsten
-Karte. Unter "Heizplan" steht eine einzeilige Kurzfassung des
+Heizungssteuerung und der Heizplan, ganz unten Luftfeuchtigkeit und CO2; Räume ohne Heizung zeigen
+Temperatur, Luftfeuchtigkeit und CO2 in derselben Karte. Karte 2 enthält Fenster und Empfehlung. Unter "Heizplan" steht eine einzeilige Kurzfassung des
 Heizungszustands (gewollter Modus seit wann, Grund, z. B. "Gebäudeschutz seit 14:02 · Fenster offen"; ein Grund
 aus der Nutzungserkennung steht stattdessen im Block "Gelernt"), rechts, wie lange das Ventil heute tatsächlich
 geheizt hat (`hvac_action` "heating", ersatzweise `command_value` > 0; nicht die Zeit im Comfort-Modus), darunter
@@ -536,6 +536,7 @@ Zeile "Heizplan" unter der Heizung, in der normalen Karte als Zeile "Heizplan" i
 Farben: **Komfort** orange, **Standby** blau, **Eco (Nacht)** dunkles Blau/Violett; ein schraffierter
 Abschnitt bedeutet "kein Plan" (z. B. Stunden, die noch nicht genug gelernt sind, ohne Zeitplan). Eine
 schwarze Marke zeigt die aktuelle Uhrzeit, darunter stehen die Skala und die Wechselzeiten.
+Abschnitte unter 30 Minuten (Zufallsprodukte aus Vorheizzeit und Stundengrenzen) werden in der Anzeige dem vorherigen Abschnitt zugeschlagen (seit 1.35.11; der erste und der gerade laufende Abschnitt bleiben); die Steuerung selbst ist davon unberührt.
 Der Plan folgt derselben Rangfolge wie die Steuerung: ganztägiger Sommerbetrieb (alles Standby) vor Gelerntem
 vor Zeitplan, ein Nacht-Profil des Zeitplans hat Vorrang vor dem Gelernten; die Vorheizzeit ist eingerechnet
 (Comfort beginnt entsprechend früher), und ein Ferien-/Werktagssensor, der Comfort sperrt, macht daraus Standby.

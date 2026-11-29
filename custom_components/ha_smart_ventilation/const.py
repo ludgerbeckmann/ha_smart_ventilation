@@ -323,6 +323,8 @@ DEFAULT_HEATING_PREHEAT_MINUTES = {
 # Aufheizrate berechnete Zeit kann bei langsamen Läufen auf viele Stunden
 # anwachsen (Lektion 193); die feste, vom Nutzer gesetzte Zeit bleibt
 # davon unberührt.
+# Abschnitte des Heizplans unter dieser Länge werden in der Anzeige geglättet.
+HEATING_PLAN_MIN_SEGMENT_MINUTES = 30
 HEATING_PREHEAT_AUTO_MAX_MINUTES = {
     HEATING_TYPE_RADIATOR: 60,
     HEATING_TYPE_FLOOR: 120,

@@ -503,10 +503,10 @@ function crCompactRoom(c) {
     heatInfo = `<div class="cr-heatinfo">${clamp(`${a.raum}|heat`, heatFallback)}</div>`;
   }
   if (thermoSlot || heatInfo || planRow) {
-    // Karte 1: Heizung (Ist-Temperatur, Sollwert, Presets, Heizplan);
-    // Karte 2: Lüften (Luftfeuchtigkeit, CO2, Fenster, Empfehlung).
-    html += `<div class="cr-sec">${vals}${thermoSlot}${heatInfo}${planRow}</div>`;
-    html += humVals || vent ? `<div class="cr-sec">${humVals}${vent}</div>` : "";
+    // Karte 1: Raumklima (Temperatur, Sollwert, Presets, Heizplan, dann
+    // Luftfeuchtigkeit und CO2); Karte 2: Lüften (Fenster, Empfehlung).
+    html += `<div class="cr-sec">${vals}${thermoSlot}${heatInfo}${planRow}${humVals}</div>`;
+    html += vent ? `<div class="cr-sec">${vent}</div>` : "";
   } else {
     // Ohne Heizung bleibt die Temperatur bei den übrigen Messwerten.
     html += `<div class="cr-sec">${vals}${humVals}</div>` + ventSection;
@@ -572,7 +572,7 @@ function crCompactRoom(c) {
       return `<button type="button" class="cr-dev"${attrs}>` +
         `${icon(d.icon, d.color)}<span class="cr-dt"><span class="cr-p cr-dn cr-ptop"><span>${esc(d.name)}</span>${chip}</span>` +
         (sub ? `<span class="cr-s cr-wrap">${esc(sub)}</span>` : "") +
-        (d.text ? `<span class="cr-s cr-wrap">${d.text}</span>` : "") +
+        (d.text ? `<span class="cr-s cr-wrap">${parenBreak(d.text)}</span>` : "") +
         `</span></button>`;
     }).join("");
     html += `<div class="cr-sec cr-devsec"><div class="cr-devs">${tiles}</div></div>`;
