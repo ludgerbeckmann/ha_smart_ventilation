@@ -1015,16 +1015,18 @@ ROOM_TYPE_DEFAULTS = {
     "living": _room_type_profile(
         21, 18, 17, (23, 20, 60, 50, 1000, 800),
         comfort_wd="06:30:00", comfort_we="08:00:00",
-        night_wd="23:00:00", night_we="23:30:00",
+        night_wd="22:30:00", night_we="23:30:00",
     ),
     "bedroom": _room_type_profile(
         19, 17, 16, (22, 17, 60, 50, 1000, 800),
         comfort_wd="06:00:00", comfort_we="08:00:00",
+        standby_wd="07:30:00", standby_we="09:30:00",
         night_wd="21:30:00", night_we="22:30:00",
     ),
     "kids": _room_type_profile(
         21, 18, 18, (24, 18, 60, 50, 1000, 800),
         comfort_wd="06:30:00", comfort_we="08:00:00",
+        standby_wd="07:30:00",
         night_wd="20:30:00", night_we="21:00:00",
     ),
     "office": _room_type_profile(
