@@ -102,6 +102,7 @@ from .const import (
     CONF_HEATING_PREHEAT_MINUTES,
     DEFAULT_HEATING_PREHEAT_AUTO,
     DEFAULT_HEATING_PREHEAT_MINUTES,
+    HEATING_PLAN_MIN_SEGMENT_MINUTES,
     HEATING_PREHEAT_AUTO_MAX_MINUTES,
     DEFAULT_HEATING_TRIGGER_PROFILE,
     DEFAULT_HEATING_TRIGGER_ON_DELAY_MINUTES,
@@ -2456,10 +2457,34 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             mode = mode_at(minute)
             if not plan or plan[-1][1] != mode:
                 plan.append([minute, mode])
+        plan = self._smooth_day_plan(plan, now.hour * 60 + now.minute)
         if all(entry[1] == "" for entry in plan):
             plan = None
         self._heating_plan_cache = (key, plan)
         return plan
+
+    @staticmethod
+    def _smooth_day_plan(plan: list, now_minute: int) -> list:
+        """Glättet den Tagesplan für die Anzeige: Abschnitte unter
+        HEATING_PLAN_MIN_SEGMENT_MINUTES gehen im vorherigen auf (der erste
+        Abschnitt und der gerade laufende bleiben), danach werden gleiche
+        Nachbarn zusammengefasst. Die Steuerung bleibt unberührt."""
+        minimum = HEATING_PLAN_MIN_SEGMENT_MINUTES
+        changed = True
+        while changed and len(plan) > 1:
+            changed = False
+            for i in range(1, len(plan)):
+                end = plan[i + 1][0] if i + 1 < len(plan) else 1440
+                start = plan[i][0]
+                if end - start < minimum and not (start <= now_minute < end):
+                    del plan[i]
+                    changed = True
+                    break
+        merged: list = []
+        for entry in plan:
+            if not merged or merged[-1][1] != entry[1]:
+                merged.append(entry)
+        return merged
 
     def _track_heating_run(self, mode: str | None, indoor_temp: float | None) -> None:
         """Misst Aufheizläufe: Ein Lauf beginnt mit dem Zielmodus Comfort
