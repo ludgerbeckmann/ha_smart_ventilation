@@ -19,6 +19,11 @@ from .const import (
     CONF_DASH_WINDOW_FILL,
     CONF_DASH_WINDOW_FILL_ACTION,
     CONF_DASH_WINDOW_FILL_NOTICE,
+    CONF_HEATING_COMFORT_TEMP,
+    CONF_HEATING_NIGHT_TEMP,
+    CONF_HEATING_STANDBY_TEMP,
+    CONF_HEATING_SYSTEM,
+    CONF_HEATING_THRESHOLD_TEMP,
     CONF_HUMIDITY_THRESHOLD_CLOSE,
     CONF_HUMIDITY_THRESHOLD_OPEN,
     CONF_IS_GLOBAL,
@@ -38,6 +43,7 @@ from .const import (
     DEFAULT_TEMP_THRESHOLD_OPEN,
     DOMAIN,
     GLOBAL_ENTRY_ID_KEY,
+    HEATING_SYSTEM_PRESET,
     ROOM_STATUS_KEY,
     ROOM_TYPE_FALLBACK,
     ROOM_TYPE_KEYS,
@@ -117,6 +123,32 @@ def _purge_obsolete_keys(hass: HomeAssistant, entry: ConfigEntry) -> None:
     if not any(key in entry.data for key in _OBSOLETE_KEYS):
         return
     new_data = {k: v for k, v in entry.data.items() if k not in _OBSOLETE_KEYS}
+    hass.config_entries.async_update_entry(entry, data=new_data)
+
+
+def _purge_unused_room_setpoints(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Entfernt Heizungs-Temperaturen aus einem Raum, wenn das globale
+    Heizungssystem "Preset-System" ist: dort gibt der Raumregler die Sollwerte
+    vor, die Temperaturen werden nirgends gelesen und das Raum-Formular bietet
+    sie nicht an (Reste aus der Zeit vor den Raumtypen, z. B. ein einzelnes
+    heating_night_temp). Im Setpoint-System bleiben sie unberührt."""
+    if entry.data.get(CONF_IS_GLOBAL):
+        return
+    keys = (
+        CONF_HEATING_COMFORT_TEMP,
+        CONF_HEATING_STANDBY_TEMP,
+        CONF_HEATING_NIGHT_TEMP,
+        CONF_HEATING_THRESHOLD_TEMP,
+    )
+    if not any(key in entry.data for key in keys):
+        return
+    global_entry = next(
+        (e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get(CONF_IS_GLOBAL)),
+        None,
+    )
+    if global_entry is None or global_entry.data.get(CONF_HEATING_SYSTEM) != HEATING_SYSTEM_PRESET:
+        return
+    new_data = {k: v for k, v in entry.data.items() if k not in keys}
     hass.config_entries.async_update_entry(entry, data=new_data)
 
 
@@ -365,6 +397,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _migrate_usage_learning_default(hass, entry)
     _migrate_window_fill(hass, entry)
     _purge_obsolete_keys(hass, entry)
+    _purge_unused_room_setpoints(hass, entry)
 
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = entry.data
