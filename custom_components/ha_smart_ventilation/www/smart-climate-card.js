@@ -472,7 +472,9 @@ function crCompactRoom(c) {
     // Ein Grund aus der Nutzungserkennung ("Gelernt: ...") steht nicht in
     // der Kurzzeile, sondern oben im Block "Gelernt" (aufgeklappt).
     const reason = has(a, "heizung_grund") && a.heizung_grund ? plainReason(a.heizung_grund) : "";
-    const learnedReason = /^Gelernt:/.test(String(a.heizung_grund || "")) ? reason : "";
+    let learnedReason = /^Gelernt:/.test(String(a.heizung_grund || "")) ? reason : "";
+    // Kurzfassung: "Gelernt: genutzt (5 von 9 Wochenend-/Freitagen)" -> "Gelernt (5 von 9 Tagen)"
+    learnedReason = learnedReason.replace(/^Gelernt:\s*genutzt\s*\((\d+ von \d+)[^)]*\)/, "Gelernt ($1 Tagen)");
     if (reason && !learnedReason) parts.push(reason);
     heatSummary = parts.join(" · ");
     if (hi.prevented) heatExtras.push(hi.prevented);
@@ -505,8 +507,7 @@ function crCompactRoom(c) {
     if (planBlock) {
       const planOpen = c.planOpen === true;
       planRow = `<div class="cr-row cr-plan"><div class="cr-t"><div class="cr-planfold${planOpen ? " open" : ""}" data-plan-room="${esc(a.raum)}">` +
-        `<div class="cr-plansum" data-plan-toggle role="button" tabindex="0" aria-expanded="${planOpen}"><span class="cr-p">Heizplan</span>${heatDur}<ha-icon class="cr-chev" icon="mdi:chevron-right"></ha-icon></div>` +
-        (heatSummary ? `<div class="cr-s cr-plansub" data-plan-toggle>${heatSummary}</div>` : "") +
+        `<div class="cr-plansum" data-plan-toggle role="button" tabindex="0" aria-expanded="${planOpen}"><span class="cr-plant"><span class="cr-p">Heizplan</span>${heatSummary ? ` <span class="cr-s cr-plansub">· ${heatSummary}</span>` : ""}</span>${heatDur}<ha-icon class="cr-chev" icon="mdi:chevron-right"></ha-icon></div>` +
         planBlock +
         (heatExtras.length ? `<div class="cr-s plan-extra">${heatExtras.map((t) => `<div>${t}</div>`).join("")}</div>` : "") +
         `</div></div></div>`;
@@ -1515,8 +1516,8 @@ class SmartClimateCard extends HTMLElement {
       .cr-dt > span.cr-dhd { overflow: visible; white-space: normal; flex-direction: row; }
       .cr-dt .cr-hdl > span { overflow: hidden; text-overflow: ellipsis; }
       .cr-dt .cr-hdl > span.cr-wrap { white-space: normal; overflow: visible; }
-      .plan-learned > div + div, .plan-extra > div + div { margin-top: 2px; }
-      .plan-learned { margin-top: 2px; }
+      .plan-learned > div + div, .plan-extra > div + div { margin-top: 0; }
+      .plan-learned { margin-top: 0; }
       .cr-sec { background: transparent; border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.35)); border-radius: 14px; padding: 0 10px; }
       .cr-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--divider-color, #e0e0e0); }
       .cr-row:last-child { border-bottom: 0; }
@@ -1575,9 +1576,8 @@ class SmartClimateCard extends HTMLElement {
       .cr-heatinfo + .cr-plan { border-top: 1px solid var(--divider-color, #e0e0e0); }
       .cr-planfold.open .cr-chev { transform: rotate(90deg); }
       .cr-planfold:not(.open) .plan-times, .cr-planfold:not(.open) .plan-extra { display: none; }
-      .cr-plansub { cursor: pointer; margin: 1px 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .cr-planfold.open .cr-plansub { white-space: normal; }
-      .plan-extra { margin-top: 4px; line-height: 1.4; }
+      .cr-plant { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .plan-extra { margin-top: 2px; line-height: 1.3; font-size: 0.86em; }
       .cr-v.cr-big { font-size: 1.6em; line-height: 1.1; }
       .cr-v.cr-gv { flex: none; width: 6.4em; text-align: right; }
       .cr-v.cr-gv.cr-big { width: 4em; }
