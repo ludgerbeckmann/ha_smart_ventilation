@@ -259,6 +259,8 @@ from .const import (
     SHOWER_MIN_HISTORY_MINUTES,
     SHOWER_MIN_RISE_POINTS,
     SHOWER_MIN_TEMP_RISE,
+    SHOWER_SATURATED_MAX_MINUTES,
+    SHOWER_TEMP_RISE_RECENT_MINUTES,
     SHOWER_RISE_LOOKBACK_MINUTES,
     SHOWER_TICK_SECONDS,
     TTS_PLAYBACK_MODE_PAUSE,
@@ -558,6 +560,10 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         self._shower_peak_humidity: float | None = None
         self._shower_peak_humidity_at = None
         self._shower_peak_temp: float | None = None
+        # Höchste Temperatur der laufenden Dusche und wann sie zuletzt stieg -
+        # hält die Dusche bei gesättigter Luftfeuchtigkeit am Leben.
+        self._shower_temp_max: float | None = None
+        self._shower_temp_rise_at = None
         self._shower_baseline_temp: float | None = None
         self._unsub_shower_tick = None
 
@@ -1898,6 +1904,10 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             while len(self._temp_samples) > 1 and self._temp_samples[0][0] < cutoff:
                 self._temp_samples.popleft()
             detected = self._update_shower_detection(humidity, now)
+            if self._shower_on_since is not None:
+                self._track_shower_temp_rise(temperature, now)
+                if not detected and self._shower_saturated_keep_alive(humidity, now):
+                    detected = True
             if detected and self._shower_on_since is not None:
                 end_reason = self._shower_end_reason(humidity, temperature, now)
                 if end_reason:
@@ -1947,6 +1957,40 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             self._shower_peak_humidity_at = None
             self._shower_peak_temp = None
             self._shower_baseline_temp = None
+            self._shower_temp_max = None
+            self._shower_temp_rise_at = None
+
+    def _track_shower_temp_rise(self, temperature: float | None, now) -> None:
+        """Merkt sich, wann die Temperatur während der Dusche zuletzt auf
+        einen neuen Höchstwert gestiegen ist."""
+        if temperature is None:
+            return
+        if self._shower_temp_max is None or temperature > self._shower_temp_max + 1e-9:
+            # Der allererste Wert ist nur der Ausgangswert, kein Anstieg.
+            if self._shower_temp_max is not None:
+                self._shower_temp_rise_at = now
+            self._shower_temp_max = temperature
+
+    def _shower_saturated_keep_alive(self, humidity: float | None, now) -> bool:
+        """Hält eine laufende Dusche am Leben, obwohl die Anstiegs-Rate der
+        Luftfeuchtigkeit nicht mehr reicht: Ein gesättigter Sensor (ab
+        SHOWER_HUMIDITY_SATURATED) steigt nicht weiter, sobald der Startwert
+        aus dem 10-Minuten-Fenster rutscht, ergibt sich eine Rate von 0. Solange
+        die Temperatur noch steigt, läuft die Dusche aber offensichtlich weiter;
+        das Ende kommt dann über das Temperatur-Kriterium. Höchstens
+        SHOWER_SATURATED_MAX_MINUTES nach dem Start (Sicherheitsnetz)."""
+        if (
+            humidity is None
+            or humidity < SHOWER_HUMIDITY_SATURATED
+            or self._shower_on_since is None
+            or self._shower_temp_rise_at is None
+        ):
+            return False
+        if (now - self._shower_on_since).total_seconds() / 60 >= SHOWER_SATURATED_MAX_MINUTES:
+            return False
+        return (
+            now - self._shower_temp_rise_at
+        ).total_seconds() / 60 <= SHOWER_TEMP_RISE_RECENT_MINUTES
 
     def _begin_shower_tracking(
         self, humidity: float | None, temperature: float | None, now
