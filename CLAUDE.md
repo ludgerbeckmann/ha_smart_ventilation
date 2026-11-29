@@ -3818,6 +3818,8 @@ Nutzer (Screenshot): Bei jedem HA-Neustart kommt beim Runterfahren eine Push (Wo
 
 **197. Raum-Popup: Heizplan-Kurzzeile in die Titelzeile, Zusatztexte enger (1.35.14).** Nutzer (Screenshot Badezimmer): Der Heizplan-Bereich ist zu hoch, und "Komfort seit ..." in eigener Zeile stört. Zwei Varianten vorgeschlagen, Nutzer wählte B: Titelzeile `Heizplan · Komfort seit 08:44` links (`.cr-plant`, einzeilig, mit "…" gekürzt), `26 Min geheizt` und Pfeil rechts; die eigene Kurzzeile entfällt. Die Zusätze unter der Legende (`.plan-extra`, `.plan-learned`) laufen mit Zeilenhöhe 1,3, Schrift 0,86 em und ohne Zeilenabstand; "Gelernt: genutzt (5 von 9 Wochenend-/Freitagen)" wird zu "Gelernt (5 von 9 Tagen)". Nur `www/smart-climate-card.js`; Tests `test-popup4/5` angepasst. Nicht in der iOS-App geprüft. Lektion: Eine Zusatzzeile, die nur kurz Zustand nennt, gehört in die Titelzeile des Blocks, wenn dort Platz ist.
 
+**198. Raum-Popup: ganzer Heizplan-Block klappt per Tipp auf/zu (1.35.15).** Nutzerfrage, ob die ganze Fläche des Heizplans zum Auf-/Zuklappen taugt. `data-plan-toggle`, `role="button"` und `aria-expanded` sitzen jetzt auf `.cr-planfold` statt nur auf der Titelzeile (der Klick-Handler nutzt `closest("[data-plan-toggle]")`, Zustand wie bisher je Raum in `_planOpen`); Zeiger-Cursor auf dem Block. Nur `www/smart-climate-card.js`, `test-planfold.js` um Tipps auf Balken, Legende und Skala ergänzt. Nicht in der iOS-App geprüft. Lektion: Wo ein Handler per `closest()` delegiert, genügt es, das Attribut auf den Container zu verschieben - keine neue Logik nötig.
+
 ## Versionierung & Release
 
 - Semantic Versioning in `manifest.json` (`version`): Patch für

@@ -506,8 +506,8 @@ function crCompactRoom(c) {
     const planBlock = planHtml(a.heizung_tagesplan, undefined, false, a.heizung_tagesverlauf);
     if (planBlock) {
       const planOpen = c.planOpen === true;
-      planRow = `<div class="cr-row cr-plan"><div class="cr-t"><div class="cr-planfold${planOpen ? " open" : ""}" data-plan-room="${esc(a.raum)}">` +
-        `<div class="cr-plansum" data-plan-toggle role="button" tabindex="0" aria-expanded="${planOpen}"><span class="cr-plant"><span class="cr-p">Heizplan</span>${heatSummary ? ` <span class="cr-s cr-plansub">· ${heatSummary}</span>` : ""}</span>${heatDur}<ha-icon class="cr-chev" icon="mdi:chevron-right"></ha-icon></div>` +
+      planRow = `<div class="cr-row cr-plan"><div class="cr-t"><div class="cr-planfold${planOpen ? " open" : ""}" data-plan-room="${esc(a.raum)}" data-plan-toggle role="button" tabindex="0" aria-expanded="${planOpen}">` +
+        `<div class="cr-plansum"><span class="cr-plant"><span class="cr-p">Heizplan</span>${heatSummary ? ` <span class="cr-s cr-plansub">· ${heatSummary}</span>` : ""}</span>${heatDur}<ha-icon class="cr-chev" icon="mdi:chevron-right"></ha-icon></div>` +
         planBlock +
         (heatExtras.length ? `<div class="cr-s plan-extra">${heatExtras.map((t) => `<div>${t}</div>`).join("")}</div>` : "") +
         `</div></div></div>`;
@@ -1570,6 +1570,7 @@ class SmartClimateCard extends HTMLElement {
       .plan-more { font-weight: 700; font-size: 1.35em; line-height: 0.9; color: var(--primary-text-color, #212121); }
       .plan-dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; }
       .cr-plan .cr-t { min-width: 0; }
+      .cr-planfold { cursor: pointer; }
       .cr-plansum { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
       .cr-heatdur { margin-left: auto; font-size: 0.85em; color: var(--secondary-text-color, #727272); white-space: nowrap; }
       .cr-heatinfo { border-top: 1px solid var(--divider-color, #e0e0e0); padding: 7px 0; }
