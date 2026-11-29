@@ -276,6 +276,13 @@ function planHtml(plan, now, compact, history) {
     }
     lastMode = s.mode;
   }
+  // Legende: höchstens 9 Einträge (drei Zeilen à drei Spalten); bei mehr
+  // stehen 8 Einträge und als 9. ein "…" (Tooltip: die übrigen Zeiten).
+  let legend = times;
+  if (times.length > 9) {
+    const rest = times.slice(8).map((t) => t.replace(/<[^>]*>/g, "").trim()).join(", ");
+    legend = [...times.slice(0, 8), `<span class="plan-t" title="${esc(rest)}">…</span>`];
+  }
   const nowPct = (nowMin / 1440) * 100;
   const tick = (h) =>
     `<span style="${h === 0 ? "left:0;transform:none" : h === 24 ? "right:0;transform:none" : `left:${(h / 24) * 100}%`}">${h}</span>`;
@@ -283,7 +290,7 @@ function planHtml(plan, now, compact, history) {
     `<div class="plan"><div class="plan-wrap"><div class="plan-bar">${bar}</div>` +
     `<div class="plan-now" style="left:${nowPct.toFixed(2)}%"></div></div>` +
     `<div class="plan-scale">${[0, 6, 12, 18, 24].map(tick).join("")}</div>` +
-    (compact ? "" : `<div class="plan-times">${times.join("")}</div>`) +
+    (compact ? "" : `<div class="plan-times">${legend.join("")}</div>`) +
     "</div>"
   );
 }
@@ -380,9 +387,9 @@ function crCompactRoom(c) {
       // laufen darunter über die ganze Breite (kein Aufklappen).
       subPre: c.hasLiveReason && c.changedTime !== "–" ? `seit ${esc(c.changedTime)}` : "",
       sub: c.hasLiveReason ? c.reasonText : "Aktuell keine Empfehlung",
-      chip: c.hasLiveReason ? esc(c.statusText) : "",
+      chip: c.hasLiveReason ? esc(c.statusText) : "Kein Bedarf",
       chipTop: true,
-      chipColor: hlColor,
+      chipColor: c.hasLiveReason ? hlColor : SC_COLOR.grey,
     });
   }
   const ventSection = vent ? `<div class="cr-sec">${vent}</div>` : "";
@@ -1083,39 +1090,39 @@ class SmartClimateCard extends HTMLElement {
         switch (code) {
           case "temp":
             text = isOpen
-              ? `Die Raumtemperatur${tIn ? ` (${tIn})` : ""} liegt über der Obergrenze${tHi ? ` von ${tHi}` : ""}, Lüften kühlt den Raum.`
-              : `Die Raumtemperatur${tIn ? ` (${tIn})` : ""} liegt unter der Untergrenze${tLo ? ` von ${tLo}` : ""}, weiteres Lüften kühlt zu stark aus.`;
+              ? `Temperatur${tIn ? ` (${tIn})` : ""} liegt über${tHi ? ` ${tHi}` : " der Obergrenze"}.`
+              : `Temperatur${tIn ? ` (${tIn})` : ""} liegt unter${tLo ? ` ${tLo}` : " der Untergrenze"}.`;
             break;
           case "humidity":
             text = isOpen
-              ? `Die Luftfeuchtigkeit${hIn ? ` (${hIn})` : ""} liegt über der Obergrenze${hHi ? ` von ${hHi}` : ""}.` +
-                (aIn && aOut ? ` Die Außenluft ist absolut trockener (${aOut} gegen ${aIn} innen), Lüften entfeuchtet.` : "")
-              : `Die Luftfeuchtigkeit${hIn ? ` (${hIn})` : ""} liegt unter der Untergrenze${hLo ? ` von ${hLo}` : ""}, weiteres Lüften ist nicht nötig.`;
+              ? `Luftfeuchtigkeit${hIn ? ` (${hIn})` : ""} liegt über${hHi ? ` ${hHi}` : " der Obergrenze"}.` +
+                (aIn && aOut ? ` Außenluft absolut trockener (${numTxt(a.aussen_absolute_luftfeuchtigkeit, 1, "")} gegen ${aIn} innen).` : "")
+              : `Luftfeuchtigkeit${hIn ? ` (${hIn})` : ""} liegt unter${hLo ? ` ${hLo}` : " der Untergrenze"}.`;
             break;
           case "co2":
             text = isOpen
-              ? `Der CO2-Wert${cIn ? ` (${cIn})` : ""} liegt über der Obergrenze${cHi ? ` von ${cHi}` : ""}, frische Luft ist nötig.`
-              : `Der CO2-Wert${cIn ? ` (${cIn})` : ""} liegt unter der Untergrenze${cLo ? ` von ${cLo}` : ""}, die Luftqualität ist wieder gut.`;
+              ? `CO2${cIn ? ` (${cIn})` : ""} liegt über${cHi ? ` ${cHi}` : " der Obergrenze"}.`
+              : `CO2${cIn ? ` (${cIn})` : ""} liegt unter${cLo ? ` ${cLo}` : " der Untergrenze"}.`;
             break;
           case "frost":
-            text = `Die Außentemperatur${tOut ? ` (${tOut})` : ""} liegt an oder unter der Frostschutz-Grenze, das Fenster soll geschlossen bleiben.`;
+            text = `Außentemperatur${tOut ? ` (${tOut})` : ""} an oder unter der Frostschutz-Grenze.`;
             break;
           case "heat":
-            text = `Die Außentemperatur${tOut ? ` (${tOut})` : ""} liegt an oder über der Hitzeschutz-Grenze, Lüften würde den Raum aufheizen.`;
+            text = `Außentemperatur${tOut ? ` (${tOut})` : ""} an oder über der Hitzeschutz-Grenze.`;
             break;
           case "outdoor_warmer":
-            text = `Die Außenluft${tOut ? ` (${tOut})` : ""} ist wärmer als die Obergrenze${tHi ? ` von ${tHi}` : ""}, Lüften würde den Raum aufheizen.`;
+            text = `Außenluft${tOut ? ` (${tOut})` : ""} ist wärmer${tHi ? ` als ${tHi}` : " als die Obergrenze"}.`;
             break;
           case "outdoor_wetter":
-            text = `Die Außenluft ist absolut feuchter${aIn && aOut ? ` (${aOut} gegen ${aIn} innen)` : ""}, Lüften würde die Feuchtigkeit erhöhen.`;
+            text = `Außenluft absolut feuchter${aIn && aOut ? ` (${numTxt(a.aussen_absolute_luftfeuchtigkeit, 1, "")} gegen ${aIn} innen)` : ""}.`;
             break;
           case "duration":
-            text = "Das Fenster war im Winter schon lange geöffnet, zum Energiesparen wird geschlossen.";
+            text = "Fenster im Winter schon lange offen.";
             break;
           case "no_need":
             text = noNeedHint
-              ? "Das Fenster ist offen, obwohl aktuell kein Lüftungsbedarf besteht. Nach 30 Minuten wird Schließen empfohlen."
-              : "Das Fenster ist schon länger offen, ohne dass Lüften nötig ist, zum Energiesparen wird Schließen empfohlen.";
+              ? "Fenster offen, aber kein Lüftungsbedarf. Nach 30 Minuten wird Schließen empfohlen."
+              : "Fenster schon länger offen, ohne dass Lüften nötig ist. Schließen wird empfohlen.";
             break;
           default:
             text = "";
