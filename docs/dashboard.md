@@ -430,7 +430,7 @@ Heizungssteuerung und der Heizplan. Unter "Heizplan" steht eine einzeilige Kurzf
 Heizungszustands (gewollter Modus seit wann, Grund, z. B. "Gebäudeschutz seit 14:02 · Fenster offen"; ein Grund
 aus der Nutzungserkennung steht stattdessen im Block "Gelernt"), rechts, wie lange das Ventil heute tatsächlich
 geheizt hat (`hvac_action` "heating", ersatzweise `command_value` > 0; nicht die Zeit im Comfort-Modus), darunter
-der Balken. Der Pfeil klappt die Wechselzeiten (in Spalten, bündig untereinander) und die Zusätze auf: verhinderter
+der Balken. Der Pfeil klappt die Wechselzeiten (in bis zu drei Spalten; "Eco (Nacht)" steht dort als "Eco", ein zu langer Name wie "Gebäudeschutz" wird mit "…" gekürzt, der volle Name steht im Tooltip) und die Zusätze auf: verhinderter
 Comfort, Übersteuerung und ein gemeinsamer Block "Gelernt" (der aktuelle gelernte Grund, darunter "Werktag: 6–9,
 13–16 Uhr" und "Wochenende: …"); (2) Fenster und Empfehlung (Chip "Öffnen"/"Schließen" rechts neben der
 Überschrift, darunter "seit ..." und die vollständige Begründung über die ganze Breite, nicht aufklappbar; Tipp

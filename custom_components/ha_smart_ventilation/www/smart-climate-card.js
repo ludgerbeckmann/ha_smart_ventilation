@@ -269,7 +269,10 @@ function planHtml(plan, now, compact, history) {
     const label = known ? PLAN_LABEL[s.mode] : "kein Plan";
     bar += `<span class="plan-seg${known ? "" : " plan-none"}${s.fut ? " plan-fut" : ""}" style="flex:${s.end - s.start} 0 0;${known ? `background:${SC_PLAN_COLOR[s.mode]}` : ""}" title="${hhmm(s.start)}–${s.end >= 1440 ? "24:00" : hhmm(s.end)} ${esc(label)}"></span>`;
     if (known && s.mode !== lastMode) {
-      times.push(`<span class="plan-t"><span class="plan-dot" style="background:${SC_PLAN_COLOR[s.mode]}"></span>${hhmm(s.start)} ${esc(label)}</span>`);
+      // Legende: "Eco (Nacht)" als "Eco" (Platz für drei Spalten), ein zu langer
+      // Name (Gebäudeschutz) wird per CSS mit "…" gekürzt; voller Name im Tooltip.
+      const short = s.mode === "night" ? "Eco" : label;
+      times.push(`<span class="plan-t" title="${hhmm(s.start)} ${esc(label)}"><span class="plan-dot" style="background:${SC_PLAN_COLOR[s.mode]}"></span>${hhmm(s.start)} ${esc(short)}</span>`);
     }
     lastMode = s.mode;
   }
@@ -1525,8 +1528,8 @@ class SmartClimateCard extends HTMLElement {
       .plan-scale { position: relative; height: 1.2em; margin-top: 3px; font-size: 0.75em; color: var(--secondary-text-color, #727272); }
       .plan-scale span { position: absolute; transform: translateX(-50%); }
       .plan-times {
-        margin-top: 2px; font-size: 0.85em; line-height: 1.5; color: var(--secondary-text-color, #727272);
-        display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); column-gap: 12px;
+        margin-top: 2px; font-size: 0.78em; line-height: 1.6; color: var(--secondary-text-color, #727272);
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(max(96px, calc((100% - 16px) / 3)), 1fr)); column-gap: 8px;
         font-variant-numeric: tabular-nums;
       }
       .plan-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
