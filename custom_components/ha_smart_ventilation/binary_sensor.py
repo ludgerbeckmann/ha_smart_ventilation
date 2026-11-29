@@ -574,6 +574,9 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         # `_on_since` gepflegt, siehe extra_state_attributes()/_evaluate().
         self._dehumidifier_last_runtime_minutes = None
         self._ac_last_runtime_minutes = None
+        # Startzeitpunkt des letzten (laufenden oder abgeschlossenen) Laufs.
+        self._dehumidifier_last_start: datetime | None = None
+        self._ac_last_start: datetime | None = None
         self._heating_last_runtime_minutes = None
         self._shower_last_runtime_minutes = None
         # Heizdauer des Ventils heute (hvac_action "heating", ersatzweise
@@ -1094,6 +1097,7 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             if dehumidifier_on:
                 if self._dehumidifier_on_since is None:
                     self._dehumidifier_on_since = dt_util.utcnow()
+                self._dehumidifier_last_start = self._dehumidifier_on_since
                 attrs["luftentfeuchter_seit"] = self._dehumidifier_on_since.isoformat()
             else:
                 if self._dehumidifier_on_since is not None:
@@ -1103,6 +1107,10 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                     )
                 self._dehumidifier_on_since = None
             attrs["luftentfeuchter_an"] = dehumidifier_on
+            if self._dehumidifier_last_start is not None:
+                attrs["luftentfeuchter_letzter_start"] = (
+                    self._dehumidifier_last_start.isoformat()
+                )
             if self._dehumidifier_last_runtime_minutes is not None:
                 attrs["luftentfeuchter_letzte_laufzeit"] = (
                     self._dehumidifier_last_runtime_minutes
@@ -1125,6 +1133,7 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             if ac_on:
                 if self._ac_on_since is None:
                     self._ac_on_since = dt_util.utcnow()
+                self._ac_last_start = self._ac_on_since
                 attrs["klimaanlage_seit"] = self._ac_on_since.isoformat()
             else:
                 if self._ac_on_since is not None:
@@ -1133,6 +1142,8 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                     )
                 self._ac_on_since = None
             attrs["klimaanlage_an"] = ac_on
+            if self._ac_last_start is not None:
+                attrs["klimaanlage_letzter_start"] = self._ac_last_start.isoformat()
             if self._ac_last_runtime_minutes is not None:
                 attrs["klimaanlage_letzte_laufzeit"] = self._ac_last_runtime_minutes
             attrs["klimaanlage_grund"] = self._ac_reason
@@ -1345,6 +1356,20 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                 )
             if "klimaanlage_seit" in attrs:
                 self._ac_on_since = dt_util.parse_datetime(attrs["klimaanlage_seit"])
+            # Letzter Start: gespeicherter Wert, sonst (Update von einer
+            # Version ohne dieses Attribut) der laufende Lauf.
+            if attrs.get("luftentfeuchter_letzter_start"):
+                self._dehumidifier_last_start = dt_util.parse_datetime(
+                    attrs["luftentfeuchter_letzter_start"]
+                )
+            else:
+                self._dehumidifier_last_start = self._dehumidifier_on_since
+            if attrs.get("klimaanlage_letzter_start"):
+                self._ac_last_start = dt_util.parse_datetime(
+                    attrs["klimaanlage_letzter_start"]
+                )
+            else:
+                self._ac_last_start = self._ac_on_since
             if "heizung_seit" in attrs:
                 self._heating_on_since = dt_util.parse_datetime(attrs["heizung_seit"])
             if "dusche_seit" in attrs:

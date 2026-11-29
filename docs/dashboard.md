@@ -436,10 +436,11 @@ Comfort, Übersteuerung und ein gemeinsamer Block "Gelernt" (der aktuelle gelern
 Überschrift, darunter "seit ..." und die vollständige Begründung über die ganze Breite, nicht aufklappbar; Tipp
 öffnet die Detailansicht des Raum-Sensors); (3) die Geräte (Luftentfeuchter, Klimaanlage, Dusche - nur was der Raum
 hat; die Heizung hat keine eigene Zeile, Presets und Sollwert zeigen Modus und Sollstellung) als Zeilen
-untereinander: Zweitzeile Laufzeit und Zustand, darunter der Grund als weitere Zeile (ein voller Wassertank steht
-dort rot als "Tank voll" und färbt das Symbol rot). Die Dusche zeigt Startzeit und Dauer ("Letzter Start 06:58 ·
-7 Min", während der Dusche "Luftfeuchtigkeit steigt schnell · seit 06:58 · 3 Min"). Ein Tipp auf ein Gerät öffnet
-seine Detailansicht. Aufklappbar ist nur noch der Heizplan (ohne Heizplan die gekürzte Heizungsbeschreibung, mit
+untereinander: rechts in der Titelzeile ein Chip "Läuft" (blau) oder "Aus" (grau), darunter die Statuszeile
+"Laufzeit: 12 Min · Letzter Start 10:14" (läuft das Gerät, die bisherige Laufzeit und der Start dieses Laufs; sonst
+Dauer und Start des letzten Laufs), darunter der Grund als weitere Zeile (ein voller Wassertank steht dort rot als
+"Tank voll" und färbt das Symbol rot; bei der Dusche steht während des Duschens "Luftfeuchtigkeit steigt schnell").
+Ein Tipp auf ein Gerät öffnet seine Detailansicht. Aufklappbar ist nur noch der Heizplan (ohne Heizplan die gekürzte Heizungsbeschreibung, mit
 Pfeil nur, wenn wirklich etwas abgeschnitten ist). Unten bleibt im Dialog nur so viel Abstand für den Home-Balken
 des iPhones, wie nötig (Systemwert minus 20 px, mindestens 8 px), damit ein passender Inhalt nicht scrollt. Die Benachrichtigungsmethoden stehen ab 1.33.0 nicht mehr als Abschnitt im Dialog, sondern in einem Menü hinter dem Glocken-Symbol oben rechts. Die
 Symbole sind MDI-Symbole, die Farben kommen aus dem Theme (`--success-color`, `--warning-color`,
