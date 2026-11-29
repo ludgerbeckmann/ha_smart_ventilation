@@ -1563,9 +1563,25 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
 
     @callback
     def _handle_device_state_change(self, event: Event) -> None:
-        """Zustand einer Geräte-Entität hat sich geändert: nur den eigenen
-        Zustand neu schreiben, damit die Karte das Gerät sofort live zeigt."""
+        """Zustand einer Geräte-Entität hat sich geändert: den eigenen
+        Zustand neu schreiben, damit die Karte das Gerät sofort live zeigt.
+        Ändern sich Preset oder Sollwert der Heizung, folgt zusätzlich eine
+        Neubewertung - ein Handeingriff wird so sofort erkannt und nicht
+        erst beim nächsten Takt (sonst ginge er bei einem Neustart in
+        dieser Zeit verloren)."""
         self.async_write_ha_state()
+        heating_entity = self._get_heating_entity_id()
+        if not heating_entity or event.data.get("entity_id") != heating_entity:
+            return
+        old_state = event.data.get("old_state")
+        new_state = event.data.get("new_state")
+        if old_state is None or new_state is None:
+            return
+        if any(
+            old_state.attributes.get(key) != new_state.attributes.get(key)
+            for key in ("preset_mode", "temperature")
+        ):
+            self.hass.async_create_task(self._evaluate())
 
     @callback
     def _handle_state_change(self, event: Event) -> None:
@@ -2930,6 +2946,23 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         """
         return self.hass.states.get(entity_id) is None
 
+    def _heating_entity_pending(self, entity_id: str) -> bool:
+        """True, wenn die Heizungs-Entität nur vorübergehend fehlt: Home
+        Assistant startet noch, oder sie ist in der Entity-Registry aktiv
+        eingetragen, ihr Zustand ist aber noch nicht da (die Integration,
+        z. B. KNX, lädt noch). Dann bleibt eine manuelle Übersteuerung
+        erhalten und es wird nichts gesendet. Eine deaktivierte oder
+        gelöschte Entität gilt weiter als fehlend (Lektion 33)."""
+        if self.hass.states.get(entity_id) is not None:
+            return False
+        if not self.hass.is_running:
+            return True
+        try:
+            reg_entry = er.async_get(self.hass).async_get(entity_id)
+        except Exception:  # noqa: BLE001 - nur eine Absicherung
+            return False
+        return reg_entry is not None and reg_entry.disabled_by is None
+
     def _get_float_state(
         self, entity_id: str | None, decimals: int | None = None
     ) -> float | None:
@@ -4263,7 +4296,10 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         if not entity_id:
             return
         if self._device_entity_missing(entity_id):
-            self._heating_state = None
+            # Nur kurz nicht da (Start): den letzten Stand behalten, sonst
+            # würde nach dem Erscheinen eine Handänderung überschrieben.
+            if not self._heating_entity_pending(entity_id):
+                self._heating_state = None
             return
         if target_mode is None:
             return
@@ -4360,6 +4396,10 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         HEATING_MANUAL_OVERRIDE_MAX_HOURS. Ein Regel-Zielmodus None
         (Totzone der Schwellenwert-Logik) beendet nichts."""
         entity_id = self._get_heating_entity_id()
+        if entity_id and self._device_entity_missing(entity_id) and self._heating_entity_pending(entity_id):
+            # Heizung lädt noch (z. B. nach einem Neustart): eine bestehende
+            # Übersteuerung bleibt bestehen, solange nichts bewertbar ist.
+            return self._heating_override_since is not None
         if not entity_id or self._device_entity_missing(entity_id):
             self._heating_override_since = None
             self._heating_override_baseline = None

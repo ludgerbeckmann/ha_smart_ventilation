@@ -111,8 +111,11 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
   Gerät den zuletzt von der Integration gesendeten Wert vorher bestätigt hatte
   - ein nie angekommener Funkbefehl wird weiter wiederholt. Fenster offen und
   Sommerbetrieb beenden die Übersteuerung sofort. Anwesenheit (kein Comfort)
-  hebt eine bewusste manuelle Wahl nicht auf. Die Erkennung erfolgt bei der
-  nächsten Neubewertung (spätestens nach 5 Minuten). Das Attribut
+  hebt eine bewusste manuelle Wahl nicht auf. Die Erkennung erfolgt sofort,
+  sobald sich Preset oder Sollwert der Heizung ändern. Die Übersteuerung
+  übersteht einen Neustart von Home Assistant: Solange die Heizungs-Entität
+  beim Start noch nicht da ist (z. B. KNX lädt noch), wird nichts gesendet und
+  nichts verworfen; nur eine deaktivierte oder gelöschte Entität beendet sie. Das Attribut
   `heizung_uebersteuert` zeigt den Zustand, `heizung_grund` den Text
   "manuell geändert (bleibt bis zum nächsten Moduswechsel)".
 
