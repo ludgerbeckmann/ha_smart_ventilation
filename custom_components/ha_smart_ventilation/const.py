@@ -721,6 +721,12 @@ SHOWER_MERGE_MINUTES = 10.0
 SHOWER_MIN_TEMP_RISE = 0.3
 # ... Ende, sobald sie um diesen Wert (°C) unter ihren Höchstwert gefallen ist.
 SHOWER_END_TEMP_DROP = 0.3
+# Gesättigter Feuchtesensor: Solange die Temperatur in den letzten so vielen
+# Minuten noch auf einen neuen Höchstwert gestiegen ist, endet die Dusche nicht
+# über die Anstiegs-Rate (sie wäre sonst ca. 10 Minuten nach der Sättigung
+# vorbei) - höchstens so viele Minuten nach dem Start (Sicherheitsnetz).
+SHOWER_TEMP_RISE_RECENT_MINUTES = 8.0
+SHOWER_SATURATED_MAX_MINUTES = 30.0
 # Während einer laufenden Dusche wird jede Minute neu bewertet (sonst nur bei
 # Sensoränderung bzw. alle 5 Minuten - bei unverändertem Messwert, z. B. auf
 # dem Plateau, käme kein Ereignis).

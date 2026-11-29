@@ -196,6 +196,7 @@ dafür nicht genutzt). Ohne eines dieser Signale gilt weiterhin das alte
 Verhalten. Während einer laufenden Dusche wird jede Minute neu bewertet
 (sonst nur bei Sensoränderung bzw. alle 5 Minuten). Nach einem Ende wird
 der Verlauf verworfen; eine neue Dusche braucht wieder einen echten Anstieg.
+**Gesättigter Feuchtesensor (seit 1.35.17):** Sättigt der Sensor (ab 97 %), steigt er nicht weiter, und die Anstiegs-Rate fällt ca. 10 Minuten später auf 0 - die Dusche würde dann enden, obwohl sie noch läuft. Solange die Temperatur in den letzten 8 Minuten noch auf einen neuen Höchstwert gestiegen ist, endet die Dusche deshalb nicht über die Rate; das Ende kommt über das Temperatur-Kriterium (0,3 °C unter dem Höchstwert). Sicherheitsnetz: spätestens 30 Minuten nach dem Start endet sie auch so. Ohne steigende Temperatur oder bei ungesättigtem Sensor bleibt alles wie bisher.
 **Pausen innerhalb einer Dusche (seit 1.35.8):** Beginnt innerhalb von 10 Minuten nach dem Ende wieder eine Dusche, gilt sie als dieselbe: `dusche_seit`/`dusche_letzter_start` bleiben beim ersten Start, die Dauer läuft über die ganze Dusche (inklusive der Pause), und die Duschdauer-Ansage kommt nicht doppelt. Während der Pause zeigt "Dusche aktiv" weiter "aus". Das Protokoll `dusche_verlauf` nennt die Pause ("Fortsetzung nach 3.0 min Pause"). Nach einer Pause von mehr als 10 Minuten beginnt eine neue Dusche.
 Das Protokoll `dusche_verlauf` nennt beim Ende den Grund (z. B. "Temperatur
 22.2 °C fiel unter den Höchstwert 22.5 °C" oder "Anstieg unter der
