@@ -697,9 +697,14 @@ SHOWER_MIN_RISE_POINTS = 8.0
 SHOWER_HUMIDITY_SATURATED = 97.0
 # Ende, wenn die Luftfeuchtigkeit so viele %-Punkte unter ihren Höchstwert
 # seit Start der Dusche gefallen ist ...
-SHOWER_END_HUMIDITY_DROP = 2.0
+SHOWER_END_HUMIDITY_DROP = 3.0
 # ... oder so lange (Minuten) keinen neuen Höchstwert mehr erreicht hat.
 SHOWER_END_NO_PEAK_MINUTES = 3.0
+# Beginnt innerhalb dieser Zeit (Minuten) nach dem Ende wieder eine Dusche,
+# gilt sie als dieselbe: Start und Dauer laufen dann über die ganze Dusche
+# (eine echte Dusche hat oft kurze Pausen, die die Ende-Erkennung sonst in
+# mehrere Duschen zerlegt).
+SHOWER_MERGE_MINUTES = 10.0
 # Temperatur-Kriterium (hilft, wenn die Luftfeuchtigkeit gesättigt ist): nur
 # gültig, wenn die Temperatur während der Dusche um mindestens diesen Wert (°C)
 # über den Ausgangswert gestiegen ist ...

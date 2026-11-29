@@ -253,6 +253,7 @@ from .const import (
     SHOWER_END_NO_PEAK_MINUTES,
     SHOWER_END_TEMP_DROP,
     SHOWER_HUMIDITY_SATURATED,
+    SHOWER_MERGE_MINUTES,
     SHOWER_MIN_HISTORY_MINUTES,
     SHOWER_MIN_RISE_POINTS,
     SHOWER_MIN_TEMP_RISE,
@@ -561,6 +562,12 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         self._ac_on_since = None
         self._heating_on_since = None
         self._shower_on_since = None
+        # Ende der letzten Dusche und deren Start: beginnt bald danach wieder
+        # eine, gilt sie als dieselbe (SHOWER_MERGE_MINUTES). Nicht über
+        # Neustarts hinweg gespeichert.
+        self._shower_ended_at = None
+        self._shower_series_start = None
+        self._shower_announced_before = False
         # True, sobald für die aktuell laufende Dusche schon die Duschdauer-
         # Ansage (CONF_SHOWER_MAX_DURATION) ausgelöst wurde - einmal pro Dusche,
         # wird beim Ende der Dusche zurückgesetzt. Nicht über Neustarts
@@ -1895,16 +1902,37 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         self._showering = detected
         if self._showering:
             if self._shower_on_since is None:
-                self._shower_on_since = now
-                self._shower_last_start = self._shower_on_since
-                self._begin_shower_tracking(humidity, temperature)
-                self._log_shower_start(humidity)
+                resumed = (
+                    self._shower_ended_at is not None
+                    and self._shower_series_start is not None
+                    and now - self._shower_ended_at
+                    <= timedelta(minutes=SHOWER_MERGE_MINUTES)
+                )
+                gap_minutes = (
+                    (now - self._shower_ended_at).total_seconds() / 60
+                    if resumed
+                    else None
+                )
+                if resumed:
+                    # Dieselbe Dusche nach kurzer Pause: Start bleibt der
+                    # erste, die Duschdauer-Ansage nicht doppelt.
+                    self._shower_on_since = self._shower_series_start
+                    self._shower_long_announced = self._shower_announced_before
+                else:
+                    self._shower_on_since = now
+                    self._shower_last_start = self._shower_on_since
+                self._shower_ended_at = None
+                self._begin_shower_tracking(humidity, temperature, now)
+                self._log_shower_start(humidity, gap_minutes)
         else:
             if self._shower_on_since is not None:
                 self._shower_last_runtime_minutes = int(
                     (now - self._shower_on_since).total_seconds() / 60
                 )
                 self._log_shower_end(humidity, end_reason)
+                self._shower_series_start = self._shower_on_since
+                self._shower_ended_at = now
+                self._shower_announced_before = self._shower_long_announced
             self._shower_on_since = None
             self._shower_long_announced = False
             self._shower_peak_humidity = None
@@ -1913,13 +1941,13 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             self._shower_baseline_temp = None
 
     def _begin_shower_tracking(
-        self, humidity: float | None, temperature: float | None
+        self, humidity: float | None, temperature: float | None, now
     ) -> None:
         """Startwerte für die Ende-Erkennung: Höchstwerte ab jetzt, Ausgangs-
         temperatur = ältester Temperaturwert im Beobachtungsfenster (also
         vor dem Anstieg)."""
         self._shower_peak_humidity = humidity
-        self._shower_peak_humidity_at = self._shower_on_since
+        self._shower_peak_humidity_at = now
         self._shower_peak_temp = temperature
         self._shower_baseline_temp = (
             self._temp_samples[0][1] if self._temp_samples else temperature
@@ -1996,11 +2024,17 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         self._shower_log.appendleft(f"{stamp} {text}")
         _LOGGER.debug("Duscherkennung (%s): %s", self._config[CONF_ROOM_NAME], text)
 
-    def _log_shower_start(self, humidity: float | None) -> None:
+    def _log_shower_start(
+        self, humidity: float | None, gap_minutes: float | None = None
+    ) -> None:
         """Protokolliert, WARUM die Duscherkennung gerade anschlägt (Rate,
         Beobachtungsdauer, Verlauf, Fensterzustand, Zeit seit Start) - für
         die Diagnose von Fehlalarmen (Attribut `dusche_verlauf`)."""
-        parts = [f"Start: Feuchte {humidity} %"]
+        parts = [
+            f"Fortsetzung nach {gap_minutes:.1f} min Pause: Feuchte {humidity} %"
+            if gap_minutes is not None
+            else f"Start: Feuchte {humidity} %"
+        ]
         shower_temp_entity = self._config.get(CONF_SHOWER_TEMPERATURE_ENTITY)
         if shower_temp_entity:
             parts.append(f"Temperatursensor {shower_temp_entity}")
