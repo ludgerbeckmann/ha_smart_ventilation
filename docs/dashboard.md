@@ -423,16 +423,17 @@ der Dialogfarbe von Home Assistant (`--ha-dialog-surface-background`, sonst Kart
 neben den Dialog oder Esc.
 
 Der Dialog zeigt den Raum in einer kompakten Ansicht im Home-Assistant-Stil (ohne Übersicht
-und Außen-Messwerte), seit 1.34.0 in drei Karten ohne Abschnittsüberschriften: (1) Temperatur und
-Luftfeuchtigkeit (jeweils mit Balken für den Normalbereich; der Taupunkt steht als kleine graue Zeile unter dem
-Balken der Temperatur, die abs. Luftfeuchtigkeit unter dem der Luftfeuchtigkeit), CO2, darunter die
-Heizungssteuerung und der Heizplan. Unter "Heizplan" steht eine einzeilige Kurzfassung des
+und Außen-Messwerte), in drei Karten ohne Abschnittsüberschriften: (1) Heizung (seit 1.35.9): Temperatur
+(mit Balken für den Normalbereich; der Taupunkt steht als kleine graue Zeile darunter), darunter die
+Heizungssteuerung und der Heizplan - Räume ohne Heizung zeigen die Temperatur stattdessen in der nächsten
+Karte. Unter "Heizplan" steht eine einzeilige Kurzfassung des
 Heizungszustands (gewollter Modus seit wann, Grund, z. B. "Gebäudeschutz seit 14:02 · Fenster offen"; ein Grund
 aus der Nutzungserkennung steht stattdessen im Block "Gelernt"), rechts, wie lange das Ventil heute tatsächlich
 geheizt hat (`hvac_action` "heating", ersatzweise `command_value` > 0; nicht die Zeit im Comfort-Modus), darunter
 der Balken. Der Pfeil klappt die Wechselzeiten (in bis zu drei Spalten; "Eco (Nacht)" steht dort als "Eco", ein zu langer Name wie "Gebäudeschutz" wird mit "…" gekürzt, der volle Name steht im Tooltip) und die Zusätze auf: verhinderter
 Comfort, Übersteuerung und ein gemeinsamer Block "Gelernt" (der aktuelle gelernte Grund, darunter "Werktag: 6–9,
-13–16 Uhr" und "Wochenende: …"); (2) Fenster und Empfehlung (Chip "Öffnen"/"Schließen" rechts neben der
+13–16 Uhr" und "Wochenende: …"); (2) Lüften (seit 1.35.9): Luftfeuchtigkeit (mit Balken; die abs.
+Luftfeuchtigkeit steht als kleine graue Zeile darunter) und CO2, danach Fenster und Empfehlung (Chip "Öffnen"/"Schließen" rechts neben der
 Überschrift, darunter "seit ..." und die vollständige Begründung über die ganze Breite, nicht aufklappbar; Tipp
 öffnet die Detailansicht des Raum-Sensors); (3) die Geräte (Luftentfeuchter, Klimaanlage, Dusche - nur was der Raum
 hat; die Heizung hat keine eigene Zeile, Presets und Sollwert zeigen Modus und Sollstellung) als Zeilen

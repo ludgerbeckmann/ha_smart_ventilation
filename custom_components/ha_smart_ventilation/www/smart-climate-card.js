@@ -407,6 +407,9 @@ function crCompactRoom(c) {
     const absText = has(a, "absolute_luftfeuchtigkeit") && a.absolute_luftfeuchtigkeit !== null ? `${a.absolute_luftfeuchtigkeit}&nbsp;g/m³` : "–";
     absExtra = `<span>${named(ents.absolute_luftfeuchtigkeit, "Abs. Luftfeuchtigkeit")}</span><span class="nw"${c.absOpenGate ? ` style="color:${hlColor}"` : ""}>${absText}</span>`;
   }
+  // Temperatur getrennt von Luftfeuchtigkeit/CO2: mit Heizung gehört sie zur
+  // Heizungskarte (Ist neben Soll), Luftfeuchtigkeit/CO2 zur Lüftungskarte.
+  let humVals = "";
   vals += gauge({
     icon: "mdi:thermometer", label: "Temperatur", entityId: ents.innentemperatur,
     value: tempVal, valueText: `${roundStr(tempVal, 1)} °C`, lo: c.tempLo, hi: c.tempHi, unit: "°C", big: true, extra: dewExtra,
@@ -415,7 +418,7 @@ function crCompactRoom(c) {
   if (has(a, "luftfeuchtigkeit")) {
     const lo = Math.min(a.schwelle_feuchtigkeit_schliessen, a.schwelle_feuchtigkeit_oeffnen);
     const hi = Math.max(a.schwelle_feuchtigkeit_schliessen, a.schwelle_feuchtigkeit_oeffnen);
-    vals += gauge({
+    humVals += gauge({
       icon: "mdi:water-percent", label: "Luftfeuchtigkeit", entityId: ents.luftfeuchtigkeit,
       value: a.luftfeuchtigkeit, valueText: `${roundStr(a.luftfeuchtigkeit, 0)} %`, lo, hi, unit: "%", big: true, extra: absExtra,
       color: colorFor(a.luftfeuchtigkeit, lo, hi, SC_COLOR.orange, SC_COLOR.blue),
@@ -424,7 +427,7 @@ function crCompactRoom(c) {
   if (has(a, "co2")) {
     const lo = Math.min(a.schwelle_co2_schliessen, a.schwelle_co2_oeffnen);
     const hi = Math.max(a.schwelle_co2_schliessen, a.schwelle_co2_oeffnen);
-    vals += gauge({
+    humVals += gauge({
       icon: "mdi:molecule-co2", label: "CO2", entityId: ents.co2,
       value: a.co2, valueText: `${roundStr(a.co2, 0)} ppm`, lo, hi, unit: "ppm",
       color: colorFor(a.co2, lo, hi, SC_COLOR.green, SC_COLOR.red),
@@ -499,7 +502,15 @@ function crCompactRoom(c) {
   if (!planRow && heatFallback) {
     heatInfo = `<div class="cr-heatinfo">${clamp(`${a.raum}|heat`, heatFallback)}</div>`;
   }
-  html += `<div class="cr-sec">${vals}${thermoSlot}${heatInfo}${planRow}</div>` + ventSection;
+  if (thermoSlot || heatInfo || planRow) {
+    // Karte 1: Heizung (Ist-Temperatur, Sollwert, Presets, Heizplan);
+    // Karte 2: Lüften (Luftfeuchtigkeit, CO2, Fenster, Empfehlung).
+    html += `<div class="cr-sec">${vals}${thermoSlot}${heatInfo}${planRow}</div>`;
+    html += humVals || vent ? `<div class="cr-sec">${humVals}${vent}</div>` : "";
+  } else {
+    // Ohne Heizung bleibt die Temperatur bei den übrigen Messwerten.
+    html += `<div class="cr-sec">${vals}${humVals}</div>` + ventSection;
+  }
 
   // --- Geräte ---------------------------------------------------------------
   const runtime = (on, since, last) => {
