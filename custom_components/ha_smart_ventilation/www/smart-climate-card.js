@@ -146,6 +146,20 @@ function heatingInfo(a, todayStr) {
   return out;
 }
 
+// Gelernte Nutzung für den Raum-Dialog: je Tagestyp eine Zeile, Kommas statt "und".
+function learnedBlock(a) {
+  if (!has(a, "nutzung_lerntage")) return [];
+  const fmt = (v) => esc(String(v).replace(/\s+und\s+/g, ", "));
+  const out = [];
+  const wd = has(a, "nutzung_gelernt_werktag") ? a.nutzung_gelernt_werktag : "";
+  const we = has(a, "nutzung_gelernt_wochenende") ? a.nutzung_gelernt_wochenende : "";
+  if (wd) out.push(`Werktag: ${fmt(wd)}`);
+  if (we) out.push(`Wochenende: ${fmt(we)}`);
+  if (!wd && !we) out.push(`Nutzung wird gelernt (${esc(String(a.nutzung_lerntage))} Tage)`);
+  else if (!a.nutzung_aktiv) out.push("(nur Anzeige)");
+  return out;
+}
+
 function has(attrs, key) {
   return Object.prototype.hasOwnProperty.call(attrs, key);
 }
@@ -301,10 +315,11 @@ function crCompactRoom(c) {
         : `<div class="cr-s">${o.sub}</div>`
       : "";
     let right = "";
-    if (o.chip) right = `<span class="cr-chip" style="--c:${o.chipColor}">${o.chip}</span>`;
+    const chipHtml = o.chip ? `<span class="cr-chip" style="--c:${o.chipColor}">${o.chip}</span>` : "";
+    if (o.chip && !o.chipTop) right = chipHtml;
     else if (o.right) right = `<span class="cr-v"${o.rightColor ? ` style="color:${o.rightColor}"` : ""}>${o.right}</span>`;
     const pre = o.subPre ? `<div class="cr-s">${o.subPre}</div>` : "";
-    return `<div class="cr-row${o.entityId ? " cr-link" : ""}"${o.entityId ? ` data-rowent="${esc(o.entityId)}"` : ""}>${icon(o.icon, o.color)}<div class="cr-t"><div class="cr-p">${named(o.entityId, o.title)}${o.titleExtra ? ` <span class="cr-s">${o.titleExtra}</span>` : ""}</div>${pre}${sub}</div>${right}</div>`;
+    return `<div class="cr-row${o.entityId ? " cr-link" : ""}"${o.entityId ? ` data-rowent="${esc(o.entityId)}"` : ""}>${icon(o.icon, o.color)}<div class="cr-t"><div class="cr-p${o.chipTop ? " cr-ptop" : ""}"><span>${named(o.entityId, o.title)}${o.titleExtra ? ` <span class="cr-s">${o.titleExtra}</span>` : ""}</span>${o.chipTop ? chipHtml : ""}</div>${pre}${sub}</div>${right}</div>`;
   };
 
   // Zeile mit Normalbereich-Balken: Bereich grün hinterlegt, Punkt = aktueller Wert.
@@ -358,11 +373,12 @@ function crCompactRoom(c) {
       color: c.hasLiveReason ? hlColor : SC_COLOR.grey,
       title: "Empfehlung",
       entityId: c.id,
-      // Überschrift allein; "seit" und die Begründung stehen darunter.
+      // Chip neben der Überschrift; "seit" und die vollständige Begründung
+      // laufen darunter über die ganze Breite (kein Aufklappen).
       subPre: c.hasLiveReason && c.changedTime !== "–" ? `seit ${esc(c.changedTime)}` : "",
       sub: c.hasLiveReason ? c.reasonText : "Aktuell keine Empfehlung",
-      clampKey: c.hasLiveReason ? `${a.raum}|reason` : "",
       chip: c.hasLiveReason ? esc(c.statusText) : "",
+      chipTop: true,
       chipColor: hlColor,
     });
   }
@@ -418,6 +434,7 @@ function crCompactRoom(c) {
   // eine Zeile), die Zusätze (gelernt, verhindert, Übersteuerung) beim
   // Aufklappen unter den Wechselzeiten.
   let heatSummary = "";
+  let heatFallback = "";
   const heatExtras = [];
   if (has(a, "heizung_an")) {
     const hi = heatingInfo(a, c.todayStr);
@@ -431,11 +448,22 @@ function crCompactRoom(c) {
       }
       parts.push(`${esc(wanted.text)}${since}`);
     }
-    if (has(a, "heizung_grund") && a.heizung_grund) parts.push(plainReason(a.heizung_grund));
+    // Ein Grund aus der Nutzungserkennung ("Gelernt: ...") steht nicht in
+    // der Kurzzeile, sondern oben im Block "Gelernt" (aufgeklappt).
+    const reason = has(a, "heizung_grund") && a.heizung_grund ? plainReason(a.heizung_grund) : "";
+    const learnedReason = /^Gelernt:/.test(String(a.heizung_grund || "")) ? reason : "";
+    if (reason && !learnedReason) parts.push(reason);
     heatSummary = parts.join(" · ");
     if (hi.prevented) heatExtras.push(hi.prevented);
     if (hi.override) heatExtras.push(hi.override);
-    if (hi.learned) heatExtras.push(hi.learned);
+    const lines = learnedBlock(a);
+    if (learnedReason || lines.length) {
+      heatExtras.push(
+        `<div class="plan-learned">${learnedReason ? `<div>${learnedReason}</div>` : ""}` +
+          lines.map((l) => `<div>${l}</div>`).join("") + `</div>`
+      );
+    }
+    heatFallback = [heatSummary, learnedReason, hi.prevented, hi.override, hi.learned].filter(Boolean).join(" · ");
   }
   // Heizdauer des Ventils heute: abgeschlossene Minuten plus laufender Abschnitt.
   let heatDur = "";
@@ -465,8 +493,8 @@ function crCompactRoom(c) {
   }
   // Ohne Heizplan bleibt die Beschreibung als eigene, kürzbare Zeile.
   let heatInfo = "";
-  if (!planRow && heatSummary) {
-    heatInfo = `<div class="cr-heatinfo">${clamp(`${a.raum}|heat`, [heatSummary, ...heatExtras].join(" · "))}</div>`;
+  if (!planRow && heatFallback) {
+    heatInfo = `<div class="cr-heatinfo">${clamp(`${a.raum}|heat`, heatFallback)}</div>`;
   }
   html += `<div class="cr-sec">${vals}${thermoSlot}${heatInfo}${planRow}</div>` + ventSection;
 
@@ -520,26 +548,20 @@ function crCompactRoom(c) {
     });
   }
   if (devs.length) {
-    const openKey = c.devOpen && devs.some((d) => d.key === c.devOpen) ? c.devOpen : "";
-    // Zeilen wie Fenster/Empfehlung untereinander; ein Grund klappt per Tipp
-    // direkt unter seiner Zeile auf. Ohne Grund öffnet der Tipp die Detailansicht.
+    // Zeilen wie Fenster/Empfehlung untereinander: Laufzeit/Zustand, darunter
+    // der Grund als eigene Zeile (kein Aufklappen); Tipp öffnet die Detailansicht.
     const tiles = devs.map((d) => {
       const sub = d.line !== undefined ? d.line : [d.minutes && d.minutes !== "–" ? d.minutes : "", d.state || ""].filter(Boolean).join(" · ");
-      const attrs = d.text
-        ? ` data-dev="${d.key}" aria-expanded="${openKey === d.key}"`
-        : d.entityId ? ` data-rowent="${esc(d.entityId)}"` : "";
-      const btn = `<button type="button" class="cr-dev${openKey === d.key ? " open" : ""}"${attrs}>` +
-        `${icon(d.icon, d.color)}<span class="cr-dt"><span class="cr-p cr-dn">${esc(d.name)}</span>${sub ? `<span class="cr-s${d.wrap ? " cr-wrap" : ""}">${esc(sub)}</span>` : ""}</span>` +
-        (d.text ? `<ha-icon class="cr-chev" icon="mdi:chevron-right"></ha-icon>` : "") +
-        `</button>`;
-      const detail = d.text
-        ? `<div class="cr-devdetail${openKey === d.key ? " open" : ""}" data-devd="${d.key}"${d.entityId ? ` data-rowent="${esc(d.entityId)}"` : ""}>` +
-          `<div class="cr-s">${d.text}</div></div>`
-        : "";
-      return btn + detail;
+      const attrs = d.entityId ? ` data-rowent="${esc(d.entityId)}"` : "";
+      return `<button type="button" class="cr-dev"${attrs}>` +
+        `${icon(d.icon, d.color)}<span class="cr-dt"><span class="cr-p cr-dn">${esc(d.name)}</span>` +
+        (sub ? `<span class="cr-s${d.wrap ? " cr-wrap" : ""}">${esc(sub)}</span>` : "") +
+        (d.text ? `<span class="cr-s cr-wrap">${d.text}</span>` : "") +
+        `</span></button>`;
     }).join("");
-    html += `<div class="cr-sec cr-devsec"><div class="cr-devs" data-dev-room="${esc(a.raum)}">${tiles}</div></div>`;
+    html += `<div class="cr-sec cr-devsec"><div class="cr-devs">${tiles}</div></div>`;
   }
+
 
   // --- Benachrichtigungen (aufklappbar, Zustand je Raum) ---------------------
   const targets = (list) =>
@@ -676,32 +698,8 @@ class SmartClimateCard extends HTMLElement {
             fold.classList.toggle("open", open);
             planSum.setAttribute("aria-expanded", String(open));
             const room = fold.dataset.planRoom;
-            if (open) {
-              this._planOpen.add(room);
-              this._collapseRoom(room, "plan");
-            } else this._planOpen.delete(room);
-          }
-          return;
-        }
-        // Geräte-Kachel: Text darunter auf-/zuklappen (immer nur ein Gerät je Raum).
-        const tile = target.closest("[data-dev]");
-        if (tile && this._devOpen) {
-          const wrap = tile.closest("[data-dev-room]");
-          const room = wrap ? wrap.dataset.devRoom : "";
-          const key = tile.dataset.dev;
-          const open = this._devOpen.get(room) !== key;
-          if (open) {
-            this._devOpen.set(room, key);
-            this._collapseRoom(room, "dev");
-          } else this._devOpen.delete(room);
-          const sec = tile.closest(".cr-devsec");
-          if (sec) {
-            sec.querySelectorAll("[data-dev]").forEach((t) => {
-              const on = open && t.dataset.dev === key;
-              t.classList.toggle("open", on);
-              t.setAttribute("aria-expanded", String(on));
-            });
-            sec.querySelectorAll("[data-devd]").forEach((d) => d.classList.toggle("open", open && d.dataset.devd === key));
+            if (open) this._planOpen.add(room);
+            else this._planOpen.delete(room);
           }
           return;
         }
@@ -736,12 +734,7 @@ class SmartClimateCard extends HTMLElement {
         if (!this._expandedCells) return;
         const key = el.dataset.cell;
         if (this._expandedCells.has(key)) this._expandedCells.delete(key);
-        else {
-          this._expandedCells.add(key);
-          // Raum-Dialog: immer nur ein aufgeklappter Bereich je Raum.
-          const m = el.classList.contains("cr-clampwrap") && /^(.*)\|(reason|heat)$/.exec(key);
-          if (m) this._collapseRoom(m[1], m[2]);
-        }
+        else this._expandedCells.add(key);
         el.classList.toggle("expanded", this._expandedCells.has(key));
         this._markClamped();
       });
@@ -751,8 +744,6 @@ class SmartClimateCard extends HTMLElement {
     if (!this._expandedCells) this._expandedCells = new Set();
     // Räume, deren Heizplan-Legende (Wechselzeiten) im Raum-Dialog aufgeklappt ist.
     if (!this._planOpen) this._planOpen = new Set();
-    // Aufgeklapptes Gerät der Kachelreihe je Raum (Raum -> Schlüssel).
-    if (!this._devOpen) this._devOpen = new Map();
     // Merkt sich je Raum den zuletzt gerenderten Status UND den aktuellen
     // Auf-/Zu-Zustand - siehe Verwendung weiter unten. Überlebt über
     // mehrere Renders hinweg (nicht Teil von innerHTML), aber nicht über
@@ -1206,7 +1197,6 @@ class SmartClimateCard extends HTMLElement {
             reasonText: reasonCodes.map((cd) => reasonSentence(cd, s.state === "on", false)).join(" "),
             highlightTemp, highlightHum, highlightCo2, absOpenGate, tempLo, tempHi, notifyOpen,
             planOpen: this._planOpen.has(a.raum),
-            devOpen: this._devOpen.get(a.raum),
             headerOut: this._headerSink ? headerOut : null,
             notifyOut,
             thermo: !!this._thermoEl,
@@ -1279,42 +1269,6 @@ class SmartClimateCard extends HTMLElement {
     if (this._thermoEl) {
       const slot = this._content.querySelector(".cr-thermo-slot");
       if (slot) slot.appendChild(this._thermoEl);
-    }
-    this._markClamped();
-  }
-
-  // Raum-Dialog: klappt alle aufklappbaren Bereiche eines Raums zu, außer `keep`
-  // ("plan", "dev", "reason", "heat") - es ist immer nur einer offen.
-  _collapseRoom(room, keep) {
-    if (!this._content) return;
-    if (keep !== "plan" && this._planOpen) {
-      this._planOpen.delete(room);
-      this._content.querySelectorAll(".cr-planfold").forEach((f) => {
-        if (f.dataset.planRoom !== room) return;
-        f.classList.remove("open");
-        f.querySelectorAll("[aria-expanded]").forEach((t) => t.setAttribute("aria-expanded", "false"));
-      });
-    }
-    if (keep !== "dev" && this._devOpen) {
-      this._devOpen.delete(room);
-      this._content.querySelectorAll("[data-dev-room]").forEach((w) => {
-        if (w.dataset.devRoom !== room) return;
-        w.querySelectorAll("[data-dev]").forEach((t) => {
-          t.classList.remove("open");
-          t.setAttribute("aria-expanded", "false");
-        });
-        w.querySelectorAll("[data-devd]").forEach((d) => d.classList.remove("open"));
-      });
-    }
-    if (this._expandedCells) {
-      for (const k of ["reason", "heat"]) {
-        if (k === keep) continue;
-        const key = `${room}|${k}`;
-        this._expandedCells.delete(key);
-        this._content.querySelectorAll(".cr-clampwrap").forEach((w) => {
-          if (w.dataset.cell === key) w.classList.remove("expanded");
-        });
-      }
     }
     this._markClamped();
   }
@@ -1502,7 +1456,7 @@ class SmartClimateCard extends HTMLElement {
 
       /* Kompakte Raumansicht (Raum-Dialog, compact_room): Home-Assistant-Stil */
       ha-card.sc-compact { box-shadow: none; border: none; background: transparent; }
-      ha-card.sc-compact .smart-climate-card-content { padding: 4px 20px 10px; }
+      ha-card.sc-compact .smart-climate-card-content { padding: 4px 20px 6px; }
       .cr-top { display: flex; align-items: center; gap: 8px; margin: 0 4px 4px; padding-right: 40px; }
       .cr-top h1 { flex: 1; margin: 0; font-size: 1.35em; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
       .cr-hchip {
@@ -1514,7 +1468,7 @@ class SmartClimateCard extends HTMLElement {
       .cr-hchip i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); display: block; }
       .cr-sec + .cr-sec { margin-top: 8px; }
       .cr-devs { display: flex; flex-direction: column; }
-      .cr-devs > .cr-dev + .cr-dev, .cr-devs > .cr-devdetail + .cr-dev { border-top: 1px solid var(--divider-color, #e0e0e0); }
+      .cr-devs > .cr-dev + .cr-dev { border-top: 1px solid var(--divider-color, #e0e0e0); }
       .cr-dev {
         min-width: 0; background: none; border: 0; padding: 7px 0; margin: 0; font: inherit; color: inherit; text-align: left;
         cursor: pointer; display: flex; align-items: center; gap: 10px; -webkit-tap-highlight-color: transparent;
@@ -1522,9 +1476,11 @@ class SmartClimateCard extends HTMLElement {
       .cr-dt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
       .cr-dt > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .cr-dt > span.cr-wrap { white-space: normal; overflow: visible; }
-      .cr-dev.open .cr-chev, .cr-clampwrap.expanded .cr-clamp-chev { transform: rotate(90deg); }
-      .cr-devdetail { display: none; padding: 0 2px 10px 42px; cursor: pointer; }
-      .cr-devdetail.open { display: block; }
+      .cr-clampwrap.expanded .cr-clamp-chev { transform: rotate(90deg); }
+      .cr-ptop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .cr-ptop > .cr-chip { flex: none; }
+      .plan-learned > div + div, .plan-extra > div + div { margin-top: 2px; }
+      .plan-learned { margin-top: 2px; }
       .cr-sec { background: transparent; border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.35)); border-radius: 14px; padding: 0 10px; }
       .cr-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--divider-color, #e0e0e0); }
       .cr-row:last-child { border-bottom: 0; }
@@ -2061,7 +2017,7 @@ function openRoomDialog(key) {
     ".sc-room-panel{position:relative;display:flex;flex-direction:column;width:100%;max-width:600px;height:calc(100% - max(env(safe-area-inset-top,0px),8px));max-height:calc(100% - max(env(safe-area-inset-top,0px),8px));overflow:hidden;border-radius:28px 28px 0 0;border:1px solid var(--divider-color,rgba(127,127,127,.45));border-bottom:0;box-shadow:0 -6px 28px rgba(0,0,0,.45);background:var(--ha-dialog-surface-background,var(--mdc-theme-surface,var(--card-background-color,#fff)));color:var(--primary-text-color,#000);box-sizing:border-box;animation:sc-up .24s ease-out}" +
     "@keyframes sc-up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}" +
     "@keyframes sc-fade{from{opacity:0}to{opacity:1}}" +
-    ".sc-room-grip{position:absolute;top:7px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--divider-color,rgba(127,127,127,.6));opacity:.9;pointer-events:none;z-index:3}.sc-room-scroll{padding-bottom:env(safe-area-inset-bottom,0px);overflow:auto;flex:1 1 auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}" +
+    ".sc-room-grip{position:absolute;top:7px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--divider-color,rgba(127,127,127,.6));opacity:.9;pointer-events:none;z-index:3}.sc-room-scroll{padding-bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 20px));overflow:auto;flex:1 1 auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}" +
     ".sc-room-bar{flex:none;position:relative;z-index:2;display:flex;align-items:center;gap:2px;padding:18px 8px 2px}" +
     ".sc-room-close,.sc-room-std,.sc-room-list{width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--primary-text-color,#000);cursor:pointer;flex:none;padding:0;display:flex;align-items:center;justify-content:center;line-height:1;font-size:22px;--mdc-icon-size:24px}" +
     ".sc-room-bell{width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--primary-text-color,#000);cursor:pointer;flex:none;padding:0;display:flex;align-items:center;justify-content:center;--mdc-icon-size:24px}" +

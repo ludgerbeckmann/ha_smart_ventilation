@@ -426,19 +426,22 @@ Der Dialog zeigt den Raum in einer kompakten Ansicht im Home-Assistant-Stil (ohn
 und Außen-Messwerte), seit 1.34.0 in drei Karten ohne Abschnittsüberschriften: (1) Temperatur und
 Luftfeuchtigkeit (jeweils mit Balken für den Normalbereich; der Taupunkt steht als kleine graue Zeile unter dem
 Balken der Temperatur, die abs. Luftfeuchtigkeit unter dem der Luftfeuchtigkeit), CO2, darunter die
-Heizungssteuerung und der Heizplan. Unter "Heizplan" steht ab 1.34.2 eine einzeilige Kurzfassung des
-Heizungszustands (gewollter Modus seit wann, Grund, z. B. "Gebäudeschutz seit 14:02 · Fenster offen"), rechts,
-wie lange das Ventil heute tatsächlich geheizt hat (`hvac_action` "heating", ersatzweise `command_value` > 0;
-nicht die Zeit im Comfort-Modus), darunter der Balken. Der Pfeil klappt die Wechselzeiten (in Spalten,
-bündig untereinander) und die Zusätze auf (gelernte Nutzung, verhinderter Comfort, Übersteuerung); (2)
-Fenster und Empfehlung (Überschrift allein, darunter "seit ..." und die auf zwei Zeilen gekürzte Begründung); (3) die Geräte (Luftentfeuchter, Klimaanlage, Dusche - nur was der Raum
-hat; die Heizung hat keine eigene Zeile, Presets und Sollwert zeigen Modus und Sollstellung) als Zeilen wie
-Fenster/Empfehlung untereinander, mit Laufzeit und Zustand in der Zweitzeile. Ein
-Tipp auf Luftentfeuchter oder Klimaanlage klappt direkt darunter den Grund auf (ein voller Wassertank färbt das Luftentfeuchter-Symbol rot).
-Die Dusche hat nur zwei Zustände (Symbol blau = läuft) und klappt nicht auf: die Zweitzeile zeigt Startzeit und Dauer
-("Letzter Start 06:58 · 7 Min", während der Dusche "Luftfeuchtigkeit steigt schnell · seit 06:58 · 3 Min"; bei wenig Platz bricht die Zeile um), ein Tipp öffnet die Detailansicht von "Dusche aktiv".
-Es ist immer nur ein Bereich je Raum aufgeklappt (Heizplan, Begründung der Empfehlung, Gerät): Öffnen klappt den anderen zu.
-Überall, wo sich etwas aufklappen lässt, steht ein Pfeil (bei gekürzten Texten nur, wenn wirklich etwas abgeschnitten ist, vertikal mittig neben dem Text); ein Tipp auf den aufgeklappten Text öffnet das Detailfenster des Geräts. Die Benachrichtigungsmethoden stehen ab 1.33.0 nicht mehr als Abschnitt im Dialog, sondern in einem Menü hinter dem Glocken-Symbol oben rechts. Die
+Heizungssteuerung und der Heizplan. Unter "Heizplan" steht eine einzeilige Kurzfassung des
+Heizungszustands (gewollter Modus seit wann, Grund, z. B. "Gebäudeschutz seit 14:02 · Fenster offen"; ein Grund
+aus der Nutzungserkennung steht stattdessen im Block "Gelernt"), rechts, wie lange das Ventil heute tatsächlich
+geheizt hat (`hvac_action` "heating", ersatzweise `command_value` > 0; nicht die Zeit im Comfort-Modus), darunter
+der Balken. Der Pfeil klappt die Wechselzeiten (in Spalten, bündig untereinander) und die Zusätze auf: verhinderter
+Comfort, Übersteuerung und ein gemeinsamer Block "Gelernt" (der aktuelle gelernte Grund, darunter "Werktag: 6–9,
+13–16 Uhr" und "Wochenende: …"); (2) Fenster und Empfehlung (Chip "Öffnen"/"Schließen" rechts neben der
+Überschrift, darunter "seit ..." und die vollständige Begründung über die ganze Breite, nicht aufklappbar; Tipp
+öffnet die Detailansicht des Raum-Sensors); (3) die Geräte (Luftentfeuchter, Klimaanlage, Dusche - nur was der Raum
+hat; die Heizung hat keine eigene Zeile, Presets und Sollwert zeigen Modus und Sollstellung) als Zeilen
+untereinander: Zweitzeile Laufzeit und Zustand, darunter der Grund als weitere Zeile (ein voller Wassertank steht
+dort rot als "Tank voll" und färbt das Symbol rot). Die Dusche zeigt Startzeit und Dauer ("Letzter Start 06:58 ·
+7 Min", während der Dusche "Luftfeuchtigkeit steigt schnell · seit 06:58 · 3 Min"). Ein Tipp auf ein Gerät öffnet
+seine Detailansicht. Aufklappbar ist nur noch der Heizplan (ohne Heizplan die gekürzte Heizungsbeschreibung, mit
+Pfeil nur, wenn wirklich etwas abgeschnitten ist). Unten bleibt im Dialog nur so viel Abstand für den Home-Balken
+des iPhones, wie nötig (Systemwert minus 20 px, mindestens 8 px), damit ein passender Inhalt nicht scrollt. Die Benachrichtigungsmethoden stehen ab 1.33.0 nicht mehr als Abschnitt im Dialog, sondern in einem Menü hinter dem Glocken-Symbol oben rechts. Die
 Symbole sind MDI-Symbole, die Farben kommen aus dem Theme (`--success-color`, `--warning-color`,
 `--error-color`, `--info-color`). Die normale Raumansicht der Karte bleibt unverändert (Tabellen).
 Der Dialog ist nicht einklappbar; ein langer Inhalt scrollt im Dialog, das Kreuz bleibt stehen. Er schließt per Kreuz, Tippen neben den Dialog oder Esc, und
