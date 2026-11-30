@@ -2384,14 +2384,40 @@ function openRoomDialog(key) {
   // immer, im Inhalt nur, wenn er ganz oben steht. Über 110 px oder schnell
   // schließt es, sonst federt es zurück.
   let sw = null;
+  let closing = false;
+  // Solange ein Finger auf dem Popup liegt, wird nichts neu gezeichnet: Wird das
+  // berührte Element ersetzt, bekommt das Panel kein touchend mehr (iOS schickt es an
+  // den entfernten Knoten) und bliebe halb verschoben stehen (Lektion 203).
+  let touchAt = 0;
+  const touching = () => sw !== null && Date.now() - touchAt < 10000;
   const isSheet = () => !(window.matchMedia && window.matchMedia("(min-width:451px) and (min-height:501px)").matches);
-  panel.addEventListener("touchstart", (ev) => {
-    if (ev.touches.length !== 1 || !isSheet() || ev.composedPath().includes(menuEl)) { sw = null; return; }
-    const inBar = ev.composedPath().includes(bar) || ev.composedPath().includes(grip);
-    sw = { y: ev.touches[0].clientY, t: Date.now(), ok: inBar || scroll.scrollTop <= 0, drag: false, dy: 0 };
-  }, { passive: true });
-  panel.addEventListener("touchmove", (ev) => {
-    if (!sw || !sw.ok || !ev.touches.length) return;
+  const swipeEnd = (target) => {
+    if (target && target._scEnd) {
+      target.removeEventListener("touchmove", target._scMove);
+      target.removeEventListener("touchend", target._scEnd);
+      target.removeEventListener("touchcancel", target._scEnd);
+      target._scMove = target._scEnd = null;
+    }
+    if (!sw) return;
+    if (!sw.drag) { sw = null; tick(); return; }
+    const dt = Math.max(1, Date.now() - sw.t);
+    const fast = sw.dy > 40 && sw.dy / dt > 0.5;
+    const go = sw.dy > 110 || fast;
+    sw = null;
+    panel.style.transition = "transform .2s ease-out";
+    if (go) {
+      closing = true;
+      panel.style.transform = "translateY(100%)";
+      setTimeout(scCloseRoomDialog, 190);
+    } else {
+      panel.style.transform = "";
+      tick();
+    }
+  };
+  const swipeMove = (ev) => {
+    if (!sw || !ev.touches.length) return;
+    touchAt = Date.now();
+    if (!sw.ok) return;
     const dy = ev.touches[0].clientY - sw.y;
     if (!sw.drag && dy > 8) {
       sw.drag = true;
@@ -2401,26 +2427,41 @@ function openRoomDialog(key) {
     if (!sw.drag) return;
     sw.dy = Math.max(0, dy);
     panel.style.transform = `translateY(${sw.dy}px)`;
-  }, { passive: true });
-  const swipeEnd = () => {
-    if (!sw || !sw.drag) { sw = null; return; }
-    const dt = Math.max(1, Date.now() - sw.t);
-    const fast = sw.dy > 40 && sw.dy / dt > 0.5;
-    const go = sw.dy > 110 || fast;
-    sw = null;
-    panel.style.transition = "transform .2s ease-out";
-    if (go) {
-      panel.style.transform = "translateY(100%)";
-      setTimeout(scCloseRoomDialog, 190);
-    } else {
+  };
+  panel.addEventListener("touchstart", (ev) => {
+    if (closing) return;
+    // Rest einer unterbrochenen Geste verwerfen
+    if (panel.style.transform) {
+      panel.style.transition = "none";
       panel.style.transform = "";
     }
-  };
-  panel.addEventListener("touchend", swipeEnd, { passive: true });
-  panel.addEventListener("touchcancel", swipeEnd, { passive: true });
+    if (ev.touches.length !== 1 || !isSheet() || ev.composedPath().includes(menuEl)) { sw = null; return; }
+    const inBar = ev.composedPath().includes(bar) || ev.composedPath().includes(grip);
+    sw = { y: ev.touches[0].clientY, t: Date.now(), ok: inBar || scroll.scrollTop <= 0, drag: false, dy: 0 };
+    touchAt = Date.now();
+    // Ereignisse am berührten Knoten selbst abfangen: sie erreichen ihn auch dann,
+    // wenn er inzwischen aus dem DOM entfernt wurde.
+    const t = ev.target;
+    if (t && t.addEventListener && !t._scEnd) {
+      t._scMove = swipeMove;
+      t._scEnd = () => swipeEnd(t);
+      t.addEventListener("touchmove", t._scMove, { passive: true });
+      t.addEventListener("touchend", t._scEnd, { passive: true });
+      t.addEventListener("touchcancel", t._scEnd, { passive: true });
+    }
+  }, { passive: true });
+  panel.addEventListener("touchmove", (ev) => { if (!sw || !sw.ok) return; swipeMove(ev); }, { passive: true });
+  panel.addEventListener("touchend", () => swipeEnd(null), { passive: true });
+  panel.addEventListener("touchcancel", () => swipeEnd(null), { passive: true });
   // Bei offenem Dialog neue Zustände übernehmen (die Karte selbst bekommt
   // hass sonst nur vom Dashboard).
-  const timer = setInterval(() => {
+  const tick = () => {
+    if (touching()) return;
+    if (sw && !touching()) { // Geste ohne Ende (verlorenes touchend): zurückfedern
+      sw = null;
+      panel.style.transition = "transform .2s ease-out";
+      panel.style.transform = "";
+    }
     const current = root.hass;
     if (overviewMode && current) {
       renderOverview(current);
@@ -2432,7 +2473,8 @@ function openRoomDialog(key) {
     if (card && current && current !== card._hass) card.hass = current;
     if (thermoCtl && current) thermoCtl.update(current);
     syncHeader();
-  }, 2000);
+  };
+  const timer = setInterval(tick, 2000);
   // Seite dahinter sperren, solange der Dialog offen ist: nur über die Abfänger für
   // wheel/touch (unten), nicht über overflow auf html/body - das setzte in der iOS-App
   // die Scrollposition des Dashboards zurück (Lektion 161).
@@ -2460,6 +2502,8 @@ function openRoomDialog(key) {
     if (!ev.touches.length || lockY === null) return;
     const y = ev.touches[0].clientY;
     const dy = y - lockY;
+    // Winzige Bewegungen (z. B. erstes touchmove mit dy = 0) nicht entscheiden
+    if (Math.abs(dy) < 3) return;
     lockY = y;
     if (inScroll(ev) && canScroll(dy)) return;
     if (ev.cancelable) ev.preventDefault();
