@@ -1370,10 +1370,15 @@ class SmartClimateCard extends HTMLElement {
     this._compactNotify = notifyOut && typeof notifyOut.html === "string" ? notifyOut.html : null;
 
     // compact_room: nur der Raum, ohne Übersicht und Außen-Messwerte.
-    this._content.innerHTML =
+    // Nur neu zeichnen, wenn sich die Ausgabe geändert hat: Ein Neuzeichnen zwischen
+    // Berühren und Loslassen ersetzt das getippte Element und der Klick geht verloren.
+    const html =
       this._config.compact_room === true
         ? roomsHtml
         : `<div class="overview-wrap">${overviewTable}${outdoorTable}</div>${roomsHtml}`;
+    if (html === this._lastHtml && this._content.firstChild) return;
+    this._lastHtml = html;
+    this._content.innerHTML = html;
     // Dauerhaftes Thermostat-Element (Raum-Dialog) wieder in seinen Platz setzen.
     if (this._thermoEl) {
       const slot = this._content.querySelector(".cr-thermo-slot");
@@ -2479,7 +2484,17 @@ function openRoomDialog(key) {
   // berührte Element ersetzt, bekommt das Panel kein touchend mehr (iOS schickt es an
   // den entfernten Knoten) und bliebe halb verschoben stehen (Lektion 203).
   let touchAt = 0;
-  const touching = () => sw !== null && Date.now() - touchAt < 10000;
+  // Auch ohne Wischgeste (zentrierter Dialog, Maus): während eines Drückens und kurz
+  // danach nicht neu zeichnen, sonst geht der Klick auf das ersetzte Element verloren.
+  let pressAt = 0;
+  let releaseAt = 0;
+  const pressed = () => (pressAt > releaseAt && Date.now() - pressAt < 10000) || Date.now() - releaseAt < 450;
+  overlay.addEventListener("pointerdown", () => { pressAt = Date.now(); }, true);
+  const onRelease = () => { releaseAt = Date.now(); };
+  overlay.addEventListener("pointerup", onRelease, true);
+  overlay.addEventListener("pointercancel", onRelease, true);
+  overlay.addEventListener("click", onRelease, true);
+  const touching = () => (sw !== null && Date.now() - touchAt < 10000) || pressed();
   const isSheet = () => !(window.matchMedia && window.matchMedia("(min-width:451px) and (min-height:501px)").matches);
   const swipeEnd = (target) => {
     if (target && target._scEnd) {
@@ -2489,7 +2504,7 @@ function openRoomDialog(key) {
       target._scMove = target._scEnd = null;
     }
     if (!sw) return;
-    if (!sw.drag) { sw = null; tick(); return; }
+    if (!sw.drag) { sw = null; setTimeout(tick, 450); return; }
     const dt = Math.max(1, Date.now() - sw.t);
     const fast = sw.dy > 40 && sw.dy / dt > 0.5;
     const go = sw.dy > 110 || fast;
@@ -2501,7 +2516,7 @@ function openRoomDialog(key) {
       setTimeout(scCloseRoomDialog, 190);
     } else {
       panel.style.transform = "";
-      tick();
+      setTimeout(tick, 450);
     }
   };
   const swipeMove = (ev) => {
@@ -2585,12 +2600,20 @@ function openRoomDialog(key) {
     if (!(inScroll(ev) && canScroll(-ev.deltaY)) && ev.cancelable) ev.preventDefault();
   };
   let lockY = null;
+  let lockY0 = null;
+  let lockMoved = false;
   const onLockStart = (ev) => {
     lockY = ev.touches.length ? ev.touches[0].clientY : null;
+    lockY0 = lockY;
+    lockMoved = false;
   };
   const onLockMove = (ev) => {
     if (!ev.touches.length || lockY === null) return;
     const y = ev.touches[0].clientY;
+    // Ein Tipp wackelt oft um einige Pixel: erst ab etwa 10 px Bewegung eingreifen,
+    // sonst unterdrückt iOS den anschließenden Klick (Knöpfe, X).
+    if (!lockMoved && Math.abs(y - lockY0) < 10) return;
+    lockMoved = true;
     const dy = y - lockY;
     // Winzige Bewegungen (z. B. erstes touchmove mit dy = 0) nicht entscheiden
     if (Math.abs(dy) < 3) return;
