@@ -259,7 +259,7 @@ function planModeAt(entries, t) {
 // history (Attribut heizung_tagesverlauf): was bis jetzt wirklich lief. Bis zur
 // Jetzt-Marke gilt der echte Verlauf (volle Farbe), danach der Plan (abgedunkelt);
 // wo kein Verlauf bekannt ist, bleibt der Plan stehen.
-function planHtml(plan, now, compact, history) {
+function planHtml(plan, now, compact, history, parts) {
   const planE = planEntries(plan);
   const histE = planEntries(history).filter((e) => e[1] !== "");
   if (!planE.length && !histE.length) return "";
@@ -303,6 +303,7 @@ function planHtml(plan, now, compact, history) {
     const rest = times.slice(8).map((t) => t.replace(/<[^>]*>/g, "").trim()).join(", ");
     legend = [...times.slice(0, 8), `<span class="plan-t plan-more" title="${esc(rest)}">…</span>`];
   }
+  if (parts) parts.times = `<div class="plan-times">${legend.join("")}</div>`;
   const nowPct = (nowMin / 1440) * 100;
   const tick = (h) =>
     `<span style="${h === 0 ? "left:0;transform:none" : h === 24 ? "right:0;transform:none" : `left:${(h / 24) * 100}%`}">${h}</span>`;
@@ -310,7 +311,7 @@ function planHtml(plan, now, compact, history) {
     `<div class="plan"><div class="plan-wrap"><div class="plan-bar">${bar}</div>` +
     `<div class="plan-now" style="left:${nowPct.toFixed(2)}%"></div></div>` +
     `<div class="plan-scale">${[0, 6, 12, 18, 24].map(tick).join("")}</div>` +
-    (compact ? "" : `<div class="plan-times">${legend.join("")}</div>`) +
+    (compact || parts ? "" : `<div class="plan-times">${legend.join("")}</div>`) +
     "</div>"
   );
 }
@@ -524,14 +525,16 @@ function crCompactRoom(c) {
   // Heizplan: direkt unter dem Sollwert, in derselben Karte.
   let planRow = "";
   if (has(a, "heizung_an") && ((has(a, "heizung_tagesplan") && Array.isArray(a.heizung_tagesplan)) || (has(a, "heizung_tagesverlauf") && Array.isArray(a.heizung_tagesverlauf)))) {
-    const planBlock = planHtml(a.heizung_tagesplan, undefined, false, a.heizung_tagesverlauf);
+    const planParts = {};
+    const planBlock = planHtml(a.heizung_tagesplan, undefined, false, a.heizung_tagesverlauf, planParts);
     if (planBlock) {
       const planOpen = c.planOpen === true;
       planRow = `<div class="cr-row cr-plan"><div class="cr-t"><div class="cr-planfold${planOpen ? " open" : ""}" data-plan-room="${esc(a.raum)}" data-plan-toggle role="button" tabindex="0" aria-expanded="${planOpen}">` +
         `<div class="cr-plansum"><span class="cr-plant"><span class="cr-p">Heizplan</span>${heatSummary ? ` <span class="cr-s cr-plansub">· ${heatSummary}</span>` : ""}</span>${heatDur}<ha-icon class="cr-chev" icon="mdi:chevron-right"></ha-icon></div>` +
         planBlock +
+        `<div class="plan-pop">${planParts.times || ""}` +
         (heatExtras.length ? `<div class="cr-s plan-extra">${heatExtras.map((t) => `<div>${t}</div>`).join("")}</div>` : "") +
-        `</div></div></div>`;
+        `</div></div></div></div>`;
     }
   }
   // Ohne Heizplan bleibt die Beschreibung als eigene, kürzbare Zeile.
@@ -678,6 +681,38 @@ class SmartClimateCard extends HTMLElement {
 
   connectedCallback() {
     if (this._hass) this._render();
+    // Tipp außerhalb des Heizplans schließt die schwebende Fläche (und tut sonst nichts).
+    if (!this._planOutside) {
+      this._planOutside = (ev) => {
+        if (!this._planOpen || !this._planOpen.size || !this._content) return;
+        const t = ev.target;
+        if (!t || !t.closest || !this._content.contains(t) || t.closest(".cr-planfold")) return;
+        this._planOpen.clear();
+        this._content.querySelectorAll(".cr-planfold.open").forEach((f) => {
+          f.classList.remove("open");
+          f.setAttribute("aria-expanded", "false");
+        });
+        ev.stopPropagation();
+        ev.preventDefault();
+      };
+    }
+    document.addEventListener("click", this._planOutside, true);
+  }
+
+  disconnectedCallback() {
+    if (this._planOutside) document.removeEventListener("click", this._planOutside, true);
+  }
+
+  // Schwebende Heizplan-Fläche: nie höher als der freie Platz bis zum unteren
+  // Rand des scrollbaren Dialoginhalts (sonst würde sie diesen verlängern).
+  _fitPlanPops() {
+    if (!this._content) return;
+    this._content.querySelectorAll(".cr-planfold.open .plan-pop").forEach((pop) => {
+      const box = pop.closest(".sc-room-scroll");
+      if (!box) return;
+      const avail = box.getBoundingClientRect().bottom - pop.getBoundingClientRect().top - 8;
+      pop.style.maxHeight = `${Math.max(120, Math.floor(avail))}px`;
+    });
   }
 
   _entityIds() {
@@ -754,6 +789,7 @@ class SmartClimateCard extends HTMLElement {
             const room = fold.dataset.planRoom;
             if (open) this._planOpen.add(room);
             else this._planOpen.delete(room);
+            this._fitPlanPops();
           }
           return;
         }
@@ -1325,6 +1361,7 @@ class SmartClimateCard extends HTMLElement {
       if (slot) slot.appendChild(this._thermoEl);
     }
     this._markClamped();
+    this._fitPlanPops();
   }
 
   // Pfeil an gekürzten Texten nur zeigen, wenn wirklich etwas abgeschnitten
@@ -1597,7 +1634,15 @@ class SmartClimateCard extends HTMLElement {
       .cr-heatinfo { border-top: 1px solid var(--divider-color, #e0e0e0); padding: 7px 0; }
       .cr-heatinfo + .cr-plan { border-top: 1px solid var(--divider-color, #e0e0e0); }
       .cr-planfold.open .cr-chev { transform: rotate(90deg); }
-      .cr-planfold:not(.open) .plan-times, .cr-planfold:not(.open) .plan-extra { display: none; }
+      .cr-planfold { position: relative; }
+      .cr-planfold:not(.open) .plan-pop { display: none; }
+      .cr-planfold.open .plan-pop {
+        position: absolute; left: -10px; right: -10px; top: 100%; z-index: 6; box-sizing: border-box;
+        margin-top: 4px; padding: 8px 10px; overflow: auto; overscroll-behavior: contain;
+        border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.35)); border-radius: 12px;
+        background: var(--ha-dialog-surface-background, var(--mdc-theme-surface, var(--card-background-color, #fff)));
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      }
       .cr-plant { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .plan-extra { margin-top: 2px; line-height: 1.3; font-size: 0.86em; }
       .cr-v.cr-big { font-size: 1.6em; line-height: 1.1; }
