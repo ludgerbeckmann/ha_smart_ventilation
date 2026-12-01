@@ -461,11 +461,14 @@ Schließen-Gründe, Erinnerung) und auch für die wiederholte Ansage beim
 Einschalten des Lichts. App-Push und die dauerhafte Benachrichtigung
 behalten die einstellbaren Texte mit `{wert}`/`{schwelle}`. Seit 1.31.1 hat auch
 die Wassertank-Ansage einen festen Sprachtext ("Im Bad ist der Wassertank
-voll. Bitte leeren."), und "Luftentfeuchter" wird für die Sprachausgabe als
-"Luft-Entfeuchter" geschrieben (bessere Aussprache; Liste
-`TTS_PRONUNCIATION` in `const.py`). Unverändert für alle Kanäle gleich
-bleiben die Texte für Fenster-Gerät-Konflikt und Duschdauer (diese nennt
-weiterhin die Minuten). Die allgemeinen
+voll. Bitte leeren."); seit 1.36.3 hat auch der Fenster-Gerät-Konflikt einen
+festen Sprachtext ("Bitte das Fenster im Bad schließen. Der Luftentfeuchter
+arbeitet sonst gegen die einströmende Luft."). Der frühere Ersatz
+"Luft-Entfeuchter" entfiel, weil der Bindestrich eine Pause im Wort erzeugte
+(Liste `TTS_PRONUNCIATION` in `const.py` für weitere Aussprache-Korrekturen).
+Die Duschdauer-Ansage nennt weiterhin die Minuten. Die Meldung zum
+Fenster-Gerät-Konflikt kommt nur, wenn die Außenluft sicher ungünstiger ist:
+fehlt ein Außenwert (Sensor ausgefallen), bleibt sie still. Die allgemeinen
 Sprachtexte sind nicht einstellbar; eigene Anpassungen der Texte oben wirken
 daher nur noch auf Push und persistente Benachrichtigung. Der vollständige
 gesprochene Text steht im Attribut `push_verlauf`.

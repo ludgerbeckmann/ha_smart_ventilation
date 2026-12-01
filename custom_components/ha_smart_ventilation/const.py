@@ -866,10 +866,11 @@ DEFAULT_TTS_MSG_TANK_FULL = "Im {raum} ist der Wassertank voll. Bitte leeren."
 
 # Aussprache-Korrekturen nur für die Sprachausgabe (Teilstring-Ersetzung vor
 # dem Sprechen); Push/Web-Texte bleiben unverändert.
-TTS_PRONUNCIATION = {
-    "Luftentfeuchter": "Luft-Entfeuchter",
-    "luftentfeuchter": "luft-entfeuchter",
-}
+TTS_PRONUNCIATION: dict[str, str] = {}
+DEFAULT_TTS_MSG_DEVICE_WINDOW_CONFLICT = (
+    "Bitte das Fenster im {raum} schließen. {geraet} arbeitet sonst gegen "
+    "die einströmende Luft."
+)
 DEFAULT_TTS_MSG_REMINDER = (
     "Erinnerung: Das Fenster im {raum} sollte noch geöffnet sein."
 )
