@@ -203,6 +203,7 @@ from .const import (
     DEFAULT_MSG_CLOSE_OUTDOOR_WARMER,
     DEFAULT_MSG_CLOSE_OUTDOOR_WETTER,
     DEFAULT_MSG_DEVICE_WINDOW_CONFLICT,
+    DEFAULT_TTS_MSG_DEVICE_WINDOW_CONFLICT,
     DEFAULT_TTS_MSG_CLOSE_CO2,
     DEFAULT_TTS_MSG_CLOSE_DEFAULT,
     DEFAULT_TTS_MSG_CLOSE_DURATION,
@@ -4062,11 +4063,29 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         # Neubewertungs-Durchlauf geprüft wird, unabhängig davon, welcher
         # der beiden Zweige unten folgt.
         await self._check_tank_full()
+        # Der Fenster-Gerät-Konflikt wird nur bei BESTÄTIGT ungünstiger
+        # Außenluft gemeldet: fehlt ein Wert (Sensor ausgefallen/unbekannt),
+        # bleibt die Meldung still - anders als das konservative Pausieren
+        # des Geräts (Lektion 207).
+        outdoor_humidity_confirmed_unfavourable = (
+            outdoor_humidity_entity is not None
+            and outdoor_humidity is not None
+            and humidity is not None
+            and indoor_temp is not None
+            and outdoor_temp is not None
+            and not outdoor_drier_enough
+        )
+        outdoor_temp_confirmed_unfavourable = (
+            outdoor_entity is not None
+            and outdoor_temp is not None
+            and indoor_temp is not None
+            and not outdoor_cooler_enough
+        )
         await self._check_device_window_conflict(
             humidity_needs_open=humidity_needs_open,
             temp_needs_open=temp_needs_open,
-            outdoor_drier_enough=outdoor_drier_enough,
-            outdoor_cooler_enough=outdoor_cooler_enough,
+            outdoor_humidity_confirmed_unfavourable=outdoor_humidity_confirmed_unfavourable,
+            outdoor_temp_confirmed_unfavourable=outdoor_temp_confirmed_unfavourable,
         )
 
         if new_state != self._attr_is_on:
@@ -5789,8 +5808,8 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         *,
         humidity_needs_open: bool,
         temp_needs_open: bool,
-        outdoor_drier_enough: bool,
-        outdoor_cooler_enough: bool,
+        outdoor_humidity_confirmed_unfavourable: bool,
+        outdoor_temp_confirmed_unfavourable: bool,
     ) -> None:
         """Prüft bei jeder Neubewertung, ob ein konfigurierter Luftentfeuchter
         und/oder eine konfigurierte Klimaanlage bei offenem Fenster gegen
@@ -5817,7 +5836,11 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         window_open = self._is_window_confirmed_open()
 
         if self._config.get(CONF_DEHUMIDIFIER_ENTITY):
-            conflict = window_open and humidity_needs_open and not outdoor_drier_enough
+            conflict = (
+                window_open
+                and humidity_needs_open
+                and outdoor_humidity_confirmed_unfavourable
+            )
             if conflict != self._dehumidifier_window_conflict_state:
                 self._dehumidifier_window_conflict_state = conflict
                 await self._notify_device_window_conflict(
@@ -5826,10 +5849,15 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                     persistent_active_attr="_dehumidifier_window_conflict_persistent_active",
                     notification_id=self._dehumidifier_window_conflict_notification_id(),
                     device_label="Luftentfeuchter",
+                    speech_device="Der Luftentfeuchter",
                 )
 
         if self._config.get(CONF_AC_ENTITY):
-            conflict = window_open and temp_needs_open and not outdoor_cooler_enough
+            conflict = (
+                window_open
+                and temp_needs_open
+                and outdoor_temp_confirmed_unfavourable
+            )
             if conflict != self._ac_window_conflict_state:
                 self._ac_window_conflict_state = conflict
                 await self._notify_device_window_conflict(
@@ -5838,6 +5866,7 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                     persistent_active_attr="_ac_window_conflict_persistent_active",
                     notification_id=self._ac_window_conflict_notification_id(),
                     device_label="Klimaanlage",
+                    speech_device="Die Klimaanlage",
                 )
 
     async def _notify_device_window_conflict(
@@ -5848,6 +5877,7 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         persistent_active_attr: str,
         notification_id: str,
         device_label: str,
+        speech_device: str,
     ) -> None:
         """Benachrichtigt über einen Fenster-Gerät-Konflikt (siehe
         _check_device_window_conflict()) - nutzt dieselben, für den Raum
@@ -5904,7 +5934,14 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                 and not self._is_tts_quiet_hours_active()
                 and not self._is_tts_light_off()
             ):
-                await self._play_tts(sonos_entities, tts_entity, message, "Fenster-Gerät-Konflikt")
+                await self._play_tts(
+                    sonos_entities,
+                    tts_entity,
+                    DEFAULT_TTS_MSG_DEVICE_WINDOW_CONFLICT.format(
+                        raum=room, geraet=speech_device
+                    ),
+                    "Fenster-Gerät-Konflikt",
+                )
 
         if await self._push_to_targets(
             message,
