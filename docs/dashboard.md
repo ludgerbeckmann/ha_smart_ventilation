@@ -442,6 +442,7 @@ untereinander: rechts in der Titelzeile ein Chip "Läuft" (blau) oder "Aus" (gra
 "Laufzeit: 12 Min · Letzter Start 10:14" (läuft das Gerät, die bisherige Laufzeit und der Start dieses Laufs; sonst
 Dauer und Start des letzten Laufs), darunter der Grund als weitere Zeile (ein voller Wassertank steht dort rot als
 "Tank voll" und färbt das Symbol rot; bei der Dusche steht während des Duschens "Luftfeuchtigkeit steigt schnell").
+Im aufgeklappten Heizplan steht seit 1.36.0 bei Räumen mit Heizungsart eine Zeile zum Vorheizen, z. B. "Vorheizen 60 Min. (Soll 19 °C, Ist 18,4 °C, Rate 0,2 K/h; auf 60 Min. begrenzt)", "Kein Vorheizen nötig (Ist 18,3 °C, Soll 18 °C)" oder "Vorheizen 60 Min. (noch keine Aufheizrate gemessen)". Sie stammt aus dem Attribut `heizung_vorheizung`. Die Schrift im Popup und in der Übersicht folgt seit 1.36.0 den Home-Assistant-Größen (`--ha-font-size-l` 16 px für Haupttexte, `--ha-font-size-m` 14 px für Zweitzeilen, `--ha-font-size-s` 12 px für die Heizplan-Skala; ohne die Variablen gelten diese Werte fest).
 Ein Tipp auf ein Gerät öffnet seine Detailansicht. Aufklappbar ist nur noch der Heizplan (ohne Heizplan die gekürzte Heizungsbeschreibung, mit
 Pfeil nur, wenn wirklich etwas abgeschnitten ist). Unten bleibt im Dialog nur so viel Abstand für den Home-Balken
 des iPhones, wie nötig (Systemwert minus 20 px, mindestens 8 px), damit ein passender Inhalt nicht scrollt. Die Benachrichtigungsmethoden stehen ab 1.33.0 nicht mehr als Abschnitt im Dialog, sondern in einem Menü hinter dem Glocken-Symbol oben rechts. Die
