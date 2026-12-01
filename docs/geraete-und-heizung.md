@@ -306,7 +306,7 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
   Ferien-/Werktagssensor haben weiter Vorrang, der dynamische Auslöser
   (Licht/Person) wird nicht vorgeheizt. Ohne Heizungsart ändert sich nichts.
   - **Feste Vorheizzeit:** Vorbelegung **20 Min. (Heizkörper)** bzw.
-    **120 Min. (Fußbodenheizung)**; im Feld "Vorheizzeit" überschreibbar
+    **60 Min. (Fußbodenheizung, seit 1.36.0; vorher 120)**; im Feld "Vorheizzeit" überschreibbar
     (leer oder 0 = Vorbelegung). Das Feld erscheint im Raum-Formular nur,
     wenn für den Raum bereits ein Wert gespeichert ist (seit 1.31.2).
   - **Automatisch lernen (Standard an):** Die Integration misst jeden
@@ -315,9 +315,13 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
     Änderung zählen nicht). Aus dem **Median der letzten 10 Läufe** (ab 2
     Läufen) ergibt sich die Aufheizrate in K/h. Die Vorheizzeit ist dann
     `(Comfort-Sollwert − Ist-Temperatur) ÷ Rate × 1,1`, seit 1.35.10 höchstens
-    **60 Min. (Heizkörper) bzw. 120 Min. (Fußbodenheizung)** (die feste, selbst
+    **60 Min.** (Heizkörper und seit 1.36.0 auch Fußbodenheizung; die feste, selbst
     eingestellte Zeit wird nicht gekürzt), und wird bei jeder Neubewertung neu
-    gerechnet (ist der Raum schon warm, entfällt sie). **Einmal begonnenes
+    gerechnet (ist der Raum schon warm, entfällt sie). Seit 1.36.0 entfällt sie
+    auch ohne gemessene Aufheizrate, sobald die Ist-Temperatur auf oder über
+    dem bekannten Comfort-Sollwert liegt; ohne bekannten Sollwert (beim
+    Preset-System erst nach einmal gemeldetem Comfort seit dem Start) gilt
+    weiter die feste Vorbelegung. **Einmal begonnenes
     Vorheizen bleibt bis zum Beginn der Nutzung bzw. des Zeitplan-Comforts
     bestehen** (seit 1.35.10; vorher konnte der Raum zwischen Comfort und
     Standby hin- und herspringen, weil die Vorheizzeit mit steigender

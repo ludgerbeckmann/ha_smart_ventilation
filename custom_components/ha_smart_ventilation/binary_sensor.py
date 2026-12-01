@@ -511,6 +511,7 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         self._heat_run: tuple | None = None
         self._heat_run_closed = False
         self._preheat_lead = 0
+        self._preheat_info: dict | None = None
         self._heating_plan_cache: tuple | None = None
         self._comfort_setpoint_cache: float | None = None
         self._preheating = False
@@ -1244,6 +1245,13 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                 attrs["heizung_aufheizrate"] = round(heat_rate, 2)
             if self._heating_type() is not None:
                 attrs["heizung_vorheizzeit"] = self._preheat_lead
+                if self._preheat_info:
+                    info = {
+                        k: (round(v, 2) if isinstance(v, float) else v)
+                        for k, v in self._preheat_info.items()
+                        if v is not None
+                    }
+                    attrs["heizung_vorheizung"] = info
             if self._heating_override_since is not None:
                 attrs["heizung_uebersteuert"] = True
                 attrs["heizung_uebersteuerung_seit"] = (
@@ -2293,26 +2301,50 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         genug Aufheizläufe gemessen wurden, aus Aufheizrate und
         Temperaturabstand zum Comfort-Sollwert (mit automatischer Vorheizzeit
         aktiv), sonst die feste Vorheizzeit des Raums bzw. die Vorbelegung
-        der Heizungsart. 0 ohne Heizungsart."""
+        der Heizungsart. 0 ohne Heizungsart. Ist der Raum schon auf oder über
+        dem bekannten Comfort-Sollwert, ist auch ohne gemessene Rate kein
+        Vorheizen nötig (Lektion 204). Der Grund steht in `_preheat_info`
+        (Dashboard)."""
+        self._preheat_info = None
         htype = self._heating_type()
         if htype is None:
             return 0
+        cap = HEATING_PREHEAT_AUTO_MAX_MINUTES[htype]
         if self._config.get(CONF_HEATING_PREHEAT_AUTO, DEFAULT_HEATING_PREHEAT_AUTO):
             comfort = self._heating_comfort_setpoint()
+            rate = self._heat_rates.median_rate()
+            info = {"soll": comfort, "ist": indoor_temp, "rate": rate}
+            if comfort is not None and indoor_temp is not None and indoor_temp >= comfort:
+                self._preheat_info = {**info, "grund": "warm"}
+                return 0
             auto = (
-                preheat_minutes(self._heat_rates.median_rate(), comfort, indoor_temp)
+                preheat_minutes(rate, comfort, indoor_temp)
                 if comfort is not None
                 else None
             )
             if auto is not None:
-                return min(auto, HEATING_PREHEAT_AUTO_MAX_MINUTES[htype])
+                lead = min(auto, cap)
+                self._preheat_info = {
+                    **info,
+                    "grund": "begrenzt" if auto > cap else "berechnet",
+                    "minuten": lead,
+                    "grenze": cap,
+                }
+                return lead
         configured = self._config.get(CONF_HEATING_PREHEAT_MINUTES)
         try:
             fixed = int(configured) if configured else 0
         except (TypeError, ValueError):
             fixed = 0
+        own = fixed > 0
         if fixed <= 0:
             fixed = DEFAULT_HEATING_PREHEAT_MINUTES[htype]
+        self._preheat_info = {
+            "grund": "fest" if own else "keine_rate",
+            "minuten": fixed,
+            "soll": self._heating_comfort_setpoint(),
+            "ist": indoor_temp,
+        }
         return fixed
 
     def _get_scheduled_heating_mode_with_preheat(self) -> str | None:

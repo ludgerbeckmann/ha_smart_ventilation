@@ -317,7 +317,7 @@ HEATING_TYPE_LABELS = {
 # genug Aufheizläufe gemessen wurden (automatische Vorheizzeit).
 DEFAULT_HEATING_PREHEAT_MINUTES = {
     HEATING_TYPE_RADIATOR: 20,
-    HEATING_TYPE_FLOOR: 120,
+    HEATING_TYPE_FLOOR: 60,
 }
 # Obergrenze der AUTOMATISCHEN Vorheizzeit (Minuten): die aus der gelernten
 # Aufheizrate berechnete Zeit kann bei langsamen Läufen auf viele Stunden
@@ -327,7 +327,7 @@ DEFAULT_HEATING_PREHEAT_MINUTES = {
 HEATING_PLAN_MIN_SEGMENT_MINUTES = 30
 HEATING_PREHEAT_AUTO_MAX_MINUTES = {
     HEATING_TYPE_RADIATOR: 60,
-    HEATING_TYPE_FLOOR: 120,
+    HEATING_TYPE_FLOOR: 60,
 }
 DEFAULT_HEATING_PREHEAT_AUTO = True
 DEFAULT_HEATING_TRIGGER_PROFILE = "comfort"
