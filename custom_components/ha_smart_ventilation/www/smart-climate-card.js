@@ -1661,11 +1661,11 @@ class SmartClimateCard extends HTMLElement {
       .cr-planfold { position: relative; }
       .cr-planfold:not(.open) .plan-pop { display: none; }
       .cr-planfold.open .plan-pop {
-        position: absolute; left: -10px; right: -10px; top: 100%; z-index: 6; box-sizing: border-box;
-        margin-top: 4px; padding: 8px 10px; overflow: auto; overscroll-behavior: contain;
-        border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.35)); border-radius: 12px;
+        position: absolute; left: -16px; right: -16px; top: 100%; z-index: 6; box-sizing: border-box;
+        margin-top: 0; padding: 8px 16px; overflow: auto; overscroll-behavior: contain;
+        border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.35)); border-top: 0; border-radius: 0 0 14px 14px;
         background: var(--ha-dialog-surface-background, var(--mdc-theme-surface, var(--card-background-color, #fff)));
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
       }
       .cr-plant { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .plan-extra { margin-top: 2px; line-height: 1.3; font-size: 0.86em; }
@@ -2013,11 +2013,13 @@ function scBuildThermostat(container, heatingId, root) {
     sig = next;
     const unavailable = st.state === "unavailable" || st.state === "unknown";
     let html = '<div class="sc-th">';
-    // Die Ist-Temperatur steht in der Zeile "Temperatur" darüber; Bezeichnung und Zustand
-    // (Heizt/Leerlauf) entfallen; beim Heizen glüht ein Farbverlauf hinter dem Sollwert.
+    // Die Ist-Temperatur steht in der Zeile "Temperatur" darüber; über dem Sollwert steht
+    // "Heizbetrieb"/"Leerlauf" (nur mit hvac_action); beim Heizen glüht ein Farbverlauf
+    // nur hinter der Zahl (nicht hinter den Knöpfen).
     const heating = a.hvac_action === "heating";
     if (unavailable) html += '<div class="sc-th-top"><span>Heizung nicht verfügbar</span></div>';
     if (!unavailable && target !== undefined && target !== null) {
+      if (heating || a.hvac_action === "idle") html += `<div class="sc-th-state${heating ? " heating" : ""}">${heating ? "Heizbetrieb" : "Leerlauf"}</div>`;
       html += `<div class="sc-th-set${heating ? " heating" : ""}"><button type="button" class="sc-th-btn" data-th="minus" aria-label="Kälter">${SC_SVG_MINUS}</button><div class="sc-th-val" data-th="more" role="button" aria-label="Details der Heizung">${scSetpointHtml(target)}</div><button type="button" class="sc-th-btn" data-th="plus" aria-label="Wärmer">${SC_SVG_PLUS}</button></div>`;
     }
     const chips = (list, active, kind, map) =>
@@ -2168,7 +2170,9 @@ function openRoomDialog(key) {
     ".sc-th-top{display:flex;justify-content:space-between;font-size:14px;padding:0 8px;color:var(--primary-text-color,#000);opacity:.8}" +
     ".sc-th-set{position:relative;display:flex;align-items:center;justify-content:center;gap:24px}" +
     ".sc-th-set>*{position:relative;z-index:1}" +
-    ".sc-th-set.heating::before{content:\"\";position:absolute;left:-10px;right:-10px;top:-26px;bottom:-26px;z-index:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,140,58,.32) 0,rgba(255,140,58,.1) 48%,rgba(255,140,58,0) 74%);background:radial-gradient(ellipse at center,color-mix(in srgb,var(--state-climate-heat-color,#ff8c3a) 34%,transparent) 0,color-mix(in srgb,var(--state-climate-heat-color,#ff8c3a) 11%,transparent) 48%,transparent 74%)}" +
+    ".sc-th-state{text-align:center;font-size:var(--sc-fl,16px);font-weight:500;line-height:1.2;margin-bottom:2px;color:var(--secondary-text-color,#727272)}" +
+    ".sc-th-state.heating{color:var(--state-climate-heat-color,#ff8c3a)}" +
+    ".sc-th-set.heating .sc-th-val::before{content:\"\";position:absolute;left:-8px;right:-8px;top:-30px;bottom:-30px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,140,58,.32) 0,rgba(255,140,58,.1) 48%,rgba(255,140,58,0) 74%);background:radial-gradient(ellipse at center,color-mix(in srgb,var(--state-climate-heat-color,#ff8c3a) 34%,transparent) 0,color-mix(in srgb,var(--state-climate-heat-color,#ff8c3a) 11%,transparent) 48%,transparent 74%)}" +
     ".sc-th-val{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;line-height:1;min-width:130px;white-space:nowrap}" +
     ".sc-th-num{font-size:72px;font-weight:400}" +
     ".sc-th-side{display:flex;flex-direction:column;gap:6px;align-items:flex-start}" +
