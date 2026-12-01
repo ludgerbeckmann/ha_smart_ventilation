@@ -703,16 +703,35 @@ class SmartClimateCard extends HTMLElement {
     if (this._planOutside) document.removeEventListener("click", this._planOutside, true);
   }
 
-  // Schwebende Heizplan-Fläche: nie höher als der freie Platz bis zum unteren
-  // Rand des scrollbaren Dialoginhalts (sonst würde sie diesen verlängern).
+  // Schwebende Heizplan-Fläche: ragt sie über den Inhalt hinaus, bekommt der
+  // Dialog unten einen leeren Zusatzabstand in der fehlenden Höhe (zentrierter
+  // Dialog wächst, sonst scrollt der Dialog). Der Inhalt verschiebt sich nicht.
   _fitPlanPops() {
     if (!this._content) return;
-    this._content.querySelectorAll(".cr-planfold.open .plan-pop").forEach((pop) => {
-      const box = pop.closest(".sc-room-scroll");
-      if (!box) return;
-      const avail = box.getBoundingClientRect().bottom - pop.getBoundingClientRect().top - 8;
-      pop.style.maxHeight = `${Math.max(120, Math.floor(avail))}px`;
+    const box = this.closest(".sc-room-scroll");
+    let spacer = box && box.querySelector(":scope > .sc-pop-spacer");
+    const pops = Array.from(this._content.querySelectorAll(".cr-planfold.open .plan-pop"));
+    if (!box || !pops.length) {
+      if (spacer) spacer.style.height = "0px";
+      return;
+    }
+    if (!spacer) {
+      spacer = document.createElement("div");
+      spacer.className = "sc-pop-spacer";
+      box.appendChild(spacer);
+    }
+    spacer.style.height = "0px";
+    pops.forEach((pop) => { pop.style.maxHeight = "none"; });
+    // Höhe des Inhalts ohne die schwebende Fläche (sie zählt sonst als Überlauf).
+    pops.forEach((pop) => { pop.style.display = "none"; });
+    const base = box.scrollHeight;
+    pops.forEach((pop) => { pop.style.display = ""; });
+    let need = 0;
+    pops.forEach((pop) => {
+      const top = pop.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+      need = Math.max(need, top + pop.offsetHeight + 8 - base);
     });
+    spacer.style.height = `${Math.max(0, Math.ceil(need))}px`;
   }
 
   _entityIds() {
