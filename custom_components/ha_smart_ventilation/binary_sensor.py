@@ -5659,6 +5659,14 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         if minutes < max_minutes:
             return
         self._shower_long_announced = True
+        # Fenster nach dem Duschstart geöffnet: die Person ist fertig und
+        # lüftet - die Ansage wäre überflüssig (gilt als erledigt).
+        if (
+            self._is_window_confirmed_open()
+            and self._window_since is not None
+            and self._window_since > self._shower_on_since
+        ):
+            return
         sonos_entities = self._as_list(self._config.get(CONF_SONOS_ENTITY))
         tts_entity = self._effective(CONF_TTS_ENTITY, None)
         if (

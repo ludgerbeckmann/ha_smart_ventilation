@@ -202,7 +202,7 @@ Das Protokoll `dusche_verlauf` nennt beim Ende den Grund (z. B. "Temperatur
 22.2 °C fiel unter den Höchstwert 22.5 °C" oder "Anstieg unter der
 Schwelle").
 
-**Duschdauer-Ansage** (seit 0.89.0): Optional (Standard 0 = aus) kann eine
+**Duschdauer-Ansage** (seit 0.89.0; entfällt seit 1.36.6, wenn das Fenster nach dem Duschstart geöffnet wurde - dann ist die Dusche vorbei, die Ansage gilt als erledigt, die Erkennung selbst bleibt unverändert): Optional (Standard 0 = aus) kann eine
 Sprachansage ausgelöst werden, sobald die erkannte Dusche länger als die
 eingestellte Zeit ununterbrochen läuft. Einstellung "Duschdauer-Ansage ab
 (Minuten)" im Abschnitt "Luftentfeuchter, Klima & Dusche" (global und als
