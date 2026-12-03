@@ -729,7 +729,7 @@ class SmartClimateCard extends HTMLElement {
     let need = 0;
     pops.forEach((pop) => {
       const top = pop.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
-      need = Math.max(need, top + pop.offsetHeight + 8 - base);
+      need = Math.max(need, top + pop.offsetHeight + 24 - base);
     });
     spacer.style.height = `${Math.max(0, Math.ceil(need))}px`;
   }
@@ -1661,8 +1661,8 @@ class SmartClimateCard extends HTMLElement {
       .cr-planfold { position: relative; }
       .cr-planfold:not(.open) .plan-pop { display: none; }
       .cr-planfold.open .plan-pop {
-        position: absolute; left: -16px; right: -16px; top: 100%; z-index: 6; box-sizing: border-box;
-        margin-top: 0; padding: 8px 16px; overflow: auto; overscroll-behavior: contain;
+        position: absolute; left: -6px; right: -6px; top: 100%; z-index: 6; box-sizing: border-box;
+        margin-top: 0; padding: 8px 6px; overflow: auto; overscroll-behavior: contain;
         border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.35)); border-top: 0; border-radius: 0 0 14px 14px;
         background: var(--ha-dialog-surface-background, var(--mdc-theme-surface, var(--card-background-color, #fff)));
         box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
@@ -2172,13 +2172,13 @@ function openRoomDialog(key) {
     ".sc-th-set>*{position:relative;z-index:1}" +
     ".sc-th-state{text-align:center;font-size:var(--sc-fl,16px);font-weight:500;line-height:1.2;margin-bottom:2px;color:var(--secondary-text-color,#727272)}" +
     ".sc-th-state.heating{color:var(--state-climate-heat-color,#ff8c3a)}" +
-    ".sc-th-set.heating .sc-th-val::before{content:\"\";position:absolute;left:-8px;right:-8px;top:-30px;bottom:-30px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,140,58,.32) 0,rgba(255,140,58,.1) 48%,rgba(255,140,58,0) 74%);background:radial-gradient(ellipse at center,color-mix(in srgb,var(--state-climate-heat-color,#ff8c3a) 34%,transparent) 0,color-mix(in srgb,var(--state-climate-heat-color,#ff8c3a) 11%,transparent) 48%,transparent 74%)}" +
+    ".sc-th-set.heating .sc-th-val::before{content:\"\";position:absolute;left:-20px;right:-20px;top:-46px;bottom:-46px;z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 54px),transparent calc(100% - 40px));mask-image:linear-gradient(to bottom,#000 calc(100% - 54px),transparent calc(100% - 40px));background:radial-gradient(ellipse at center,rgba(255,140,58,.32) 0,rgba(255,140,58,.1) 48%,rgba(255,140,58,0) 74%);background:radial-gradient(ellipse at center,color-mix(in srgb,var(--state-climate-heat-color,#ff8c3a) 34%,transparent) 0,color-mix(in srgb,var(--state-climate-heat-color,#ff8c3a) 11%,transparent) 48%,transparent 74%)}" +
     ".sc-th-val{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;line-height:1;min-width:130px;white-space:nowrap}" +
     ".sc-th-num{font-size:72px;font-weight:400}" +
     ".sc-th-side{display:flex;flex-direction:column;gap:6px;align-items:flex-start}" +
     ".sc-th-val small{font-size:22px;font-weight:400;color:var(--secondary-text-color,#727272)}" +
     ".sc-th-val .sc-th-dec{font-size:28px;color:inherit}" +
-    "@media (max-width:340px){.sc-th-set{gap:12px}}" +
+    "@media (max-width:340px){.sc-th-set{gap:12px}.sc-th-set.heating .sc-th-val::before{left:-8px;right:-8px}}" +
     ".sc-th-btn{width:48px;height:48px;border-radius:50%;border:1px solid var(--secondary-text-color,#9b9b9b);background:transparent;color:var(--secondary-text-color,#9b9b9b);padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}" +
     ".sc-th-chips{display:flex;flex-wrap:nowrap;gap:5px;justify-content:center}" +
     ".sc-th-chips.wrap{flex-wrap:wrap;gap:8px}" +
