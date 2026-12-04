@@ -209,9 +209,10 @@
        dieses Profil nicht genutzt wird. Deaktiviert (Standard) gilt
        weiterhin die reine Schwellenwert-Logik des Abschnitts "Heizung".
        Details siehe ["Geräte-Steuerung"](geraete-und-heizung.md) weiter unten
-     - **Dynamischer Auslöser** (nur pro Raum, ein Auslöser): eine Licht-,
-       Schalter-, Binärsensor-, input_boolean-, Person- oder Geräte-Tracker-
-       Entität, dazu **Profil bei Auslöser** (Standard Comfort),
+     - **Dynamischer Auslöser** (nur pro Raum, eine oder mehrere Entitäten):
+       Licht-, Schalter-, Binärsensor-, input_boolean-, Person- oder
+       Geräte-Tracker-Entitäten (eine aktive genügt; mit **Alle Auslöser
+       müssen aktiv sein** müssen alle gleichzeitig aktiv sein), dazu **Profil bei Auslöser** (Standard Comfort),
        **Einschalt-Verzögerung** (Standard 5 min) und **Nachlaufzeit**
        (Standard 15 min). Siehe ["Geräte-Steuerung"](geraete-und-heizung.md) weiter unten
    - **Abschnitt "Benachrichtigungen"** (Sprachausgabe, App-Push, persistente

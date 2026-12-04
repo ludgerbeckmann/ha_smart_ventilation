@@ -298,6 +298,7 @@ FREE_DAY_DOMAINS = ["binary_sensor", "input_boolean", "schedule"]
 # und "niemand zuhause" stehen darüber). Mit Einschalt-Verzögerung und
 # Nachlaufzeit gegen Flackern.
 CONF_HEATING_TRIGGER_ENTITY = "heating_trigger_entity"
+CONF_HEATING_TRIGGER_REQUIRE_ALL = "heating_trigger_require_all"
 CONF_HEATING_TRIGGER_PROFILE = "heating_trigger_profile"
 CONF_HEATING_TRIGGER_ON_DELAY_MINUTES = "heating_trigger_on_delay_minutes"
 CONF_HEATING_TRIGGER_HOLD_MINUTES = "heating_trigger_hold_minutes"
