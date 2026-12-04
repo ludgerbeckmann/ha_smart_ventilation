@@ -84,6 +84,7 @@ from .const import (
     CONF_HEATING_PRESET_STANDBY,
     CONF_HEATING_SCHEDULE_ENABLED,
     CONF_HEATING_TRIGGER_ENTITY,
+    CONF_HEATING_TRIGGER_REQUIRE_ALL,
     CONF_USAGE_ENTITIES,
     CONF_ROOM_TYPE,
     CONF_ROOM_TYPE_PROFILES,
@@ -1442,9 +1443,8 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         ):
             tracked.append(shower_temp_entity)
 
-        trigger_entity = self._config.get(CONF_HEATING_TRIGGER_ENTITY)
-        if trigger_entity and self._get_heating_entity_id():
-            tracked.append(trigger_entity)
+        if self._get_heating_entity_id():
+            tracked.extend(self._trigger_entities())
 
         # Nutzungserkennung: Signale und Personen verfolgen (jede Änderung
         # löst eine Neubewertung und damit eine Beobachtung aus) und den
@@ -2811,19 +2811,36 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         state = self.hass.states.get(light_entity)
         return state is not None and state.state == "off"
 
+    def _trigger_entities(self) -> list[str]:
+        """Auslöser-Entitäten als Liste (ein alter Einzelwert zählt als
+        Liste mit einem Eintrag)."""
+        return [
+            e
+            for e in self._as_list(self._config.get(CONF_HEATING_TRIGGER_ENTITY))
+            if e
+        ]
+
     def _heating_trigger_engaged(self) -> bool:
         """Dynamischer Auslöser (CONF_HEATING_TRIGGER_ENTITY): True, wenn er
         seit mindestens der Einschalt-Verzögerung ununterbrochen aktiv ("on"
         bzw. "home") ist, und nach seinem Ende noch für die Nachlaufzeit.
         Unbekannt/nicht verfügbar zählt als nicht aktiv. Plant bei einer
         noch laufenden Verzögerung eine Neubewertung zum Ablauf ein."""
-        entity_id = self._config.get(CONF_HEATING_TRIGGER_ENTITY)
-        if not entity_id:
+        entity_ids = self._trigger_entities()
+        if not entity_ids:
             self._trigger_engaged = False
             return False
         now = dt_util.utcnow()
-        state = self.hass.states.get(entity_id)
-        raw = state is not None and state.state in ("on", "home")
+        actives = []
+        for entity_id in entity_ids:
+            state = self.hass.states.get(entity_id)
+            actives.append(state is not None and state.state in ("on", "home"))
+        # ODER (Standard): eine Entität genügt; UND: alle müssen aktiv sein.
+        # Unbekannt/nicht verfügbar zählt als nicht aktiv.
+        if self._config.get(CONF_HEATING_TRIGGER_REQUIRE_ALL, False):
+            raw = all(actives)
+        else:
+            raw = any(actives)
         on_delay = timedelta(
             minutes=float(
                 self._config.get(

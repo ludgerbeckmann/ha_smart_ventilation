@@ -88,6 +88,7 @@ from .const import (
     DEFAULT_DASH_EXTRA_2,
     CONF_HEATING_PRESENCE_ENTITIES,
     CONF_HEATING_TRIGGER_ENTITY,
+    CONF_HEATING_TRIGGER_REQUIRE_ALL,
     CONF_HEATING_TRIGGER_PROFILE,
     CONF_HEATING_TRIGGER_ON_DELAY_MINUTES,
     CONF_HEATING_TRIGGER_HOLD_MINUTES,
@@ -1546,9 +1547,14 @@ def _build_room_schema(
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(
                         domain=TRIGGER_DOMAINS,
+                        multiple=True,
                         include_entities=trigger_include,
                     )
                 ),
+                vol.Optional(
+                    CONF_HEATING_TRIGGER_REQUIRE_ALL,
+                    default=defaults.get(CONF_HEATING_TRIGGER_REQUIRE_ALL, False),
+                ): selector.BooleanSelector(),
                 vol.Optional(
                     CONF_HEATING_TRIGGER_PROFILE,
                     default=defaults.get(

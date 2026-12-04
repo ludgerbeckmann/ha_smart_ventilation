@@ -125,7 +125,11 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
   Zeitplan bzw. Schwellenwert-Logik. Er greift erst, wenn er die
   Einschalt-Verzögerung lang ununterbrochen aktiv war, und wirkt nach seinem
   Ende noch für die Nachlaufzeit (gegen Flackern). Unbekannt/nicht verfügbar
-  zählt als nicht aktiv. Rangfolge: Fenster offen/Sommerbetrieb, dann manuelle
+  zählt als nicht aktiv. Bei mehreren Auslöser-Entitäten genügt standardmäßig
+  eine aktive (ODER); die Option **Alle Auslöser müssen aktiv sein** verlangt,
+  dass alle gleichzeitig aktiv sind (UND, eine ausgefallene Entität blockiert
+  dann); Verzögerung und Nachlaufzeit gelten für das Ergebnis. Rangfolge:
+  Fenster offen/Sommerbetrieb, dann manuelle
   Übersteuerung, dann Auslöser, dann Zeitplan/Schwelle; "niemand zuhause" macht
   weiterhin aus Comfort ein Standby. Nach einem Neustart beginnt die
   Einschalt-Verzögerung neu. `heizung_grund` zeigt "Auslöser aktiv: Comfort".
