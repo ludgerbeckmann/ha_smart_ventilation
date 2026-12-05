@@ -171,7 +171,7 @@
               "heating_trigger_profile": "Profile on trigger",
               "heating_trigger_on_delay_minutes": "Trigger: on-delay",
               "heating_trigger_hold_minutes": "Trigger: hold time",
-              "usage_entities": "Usage signals (lights)",
+              "usage_entities": "Usage signals",
               "usage_learning_enabled": "Use learned times"
             },
             "data_description": {
@@ -182,12 +182,12 @@
               "heating_comfort_start_weekend": "Empty = use the room type's value. The profile starts at this time and stays active until another profile starts. Only effective while the heating schedule is enabled. Currently: {global_heating_comfort_start_weekend}",
               "heating_standby_start_weekend": "Empty = use the room type's value. The profile starts at this time and stays active until another profile starts. Only effective while the heating schedule is enabled. Currently: {global_heating_standby_start_weekend}",
               "heating_night_start_weekend": "Empty = use the room type's value. The profile starts at this time and stays active until another profile starts. Only effective while the heating schedule is enabled. Currently: {global_heating_night_start_weekend}",
-              "heating_trigger_entity": "Optional, this room only: one or more entities (light, switch, binary sensor, input_boolean, person or device tracker). While it is on/home (after the on-delay), the chosen profile applies and replaces the schedule or threshold logic (e.g. home office via light, bedroom via person). Open window, summer mode, manual change and \"nobody home\" (no comfort) take precedence. Unknown/unavailable counts as inactive.",
+              "heating_trigger_entity": "Optional, this room only: one or more entities, e.g. a switch, binary sensor, input_boolean, light or person. While one of them is on/home (after the on-delay), the chosen profile applies and replaces the schedule or threshold logic (e.g. home office via light, bedroom via person). Open window, summer mode, manual change and \"nobody home\" (no comfort) take precedence. Unknown/unavailable counts as inactive.",
               "heating_trigger_require_all": "Only relevant with several triggers: off = one active entity is enough (OR), on = all chosen entities must be active at the same time (AND). On-delay and hold time apply to the result.",
               "heating_trigger_profile": "Profile applied while the trigger is active (default Comfort; for a person, home means Comfort).",
               "heating_trigger_on_delay_minutes": "Minutes the trigger must stay active before it applies (default 5, 0 = immediately).",
               "heating_trigger_hold_minutes": "Minutes the profile still applies after the trigger ends (default 15, 0 = revert immediately).",
-              "usage_entities": "Optional, this room only: lights (later presence sensors) used to detect room usage. The integration learns in which hours the room is used on weekdays and weekends (persons from \"Heating\" - presence are taken into account). In addition the integration learns from manual changes at the thermostat (comfort set by hand = used, deliberate setback = not used) - also without signals. Learning always runs; the heating follows what was learned with \"Use learned times\".",
+              "usage_entities": "Optional, this room only: entities (light, switch, binary sensor, input_boolean) used to detect room usage - useful only for signals with a regular rhythm (e.g. light or presence), not for short-term ones like a home-office switch (use the dynamic trigger for that). The integration learns in which hours the room is used on weekdays and weekends (persons from \"Heating\" - presence are taken into account). In addition the integration learns from manual changes at the thermostat (comfort set by hand = used, deliberate setback = not used) - also without signals. Learning always runs; the heating follows what was learned with \"Use learned times\".",
               "usage_learning_enabled": "Empty = use the global setting from \"Smart Climate options\". Yes: Comfort in typically used hours, otherwise Standby - replaces the schedule once enough has been learned. No: learn and display only. Learning uses usage signals (light, person) and manual changes at the thermostat. Open window, summer mode, trigger, manual change, the schedule's night profile, presence and the holiday/workday sensor take precedence. Currently global: {global_usage_learning_enabled}"
             }
           },
@@ -392,7 +392,7 @@
               "heating_trigger_profile": "Profile on trigger",
               "heating_trigger_on_delay_minutes": "Trigger: on-delay",
               "heating_trigger_hold_minutes": "Trigger: hold time",
-              "usage_entities": "Usage signals (lights)",
+              "usage_entities": "Usage signals",
               "usage_learning_enabled": "Use learned times"
             },
             "data_description": {
@@ -403,12 +403,12 @@
               "heating_comfort_start_weekend": "Empty = use the room type's value. The profile starts at this time and stays active until another profile starts. Only effective while the heating schedule is enabled. Currently: {global_heating_comfort_start_weekend}",
               "heating_standby_start_weekend": "Empty = use the room type's value. The profile starts at this time and stays active until another profile starts. Only effective while the heating schedule is enabled. Currently: {global_heating_standby_start_weekend}",
               "heating_night_start_weekend": "Empty = use the room type's value. The profile starts at this time and stays active until another profile starts. Only effective while the heating schedule is enabled. Currently: {global_heating_night_start_weekend}",
-              "heating_trigger_entity": "Optional, this room only: one or more entities (light, switch, binary sensor, input_boolean, person or device tracker). While it is on/home (after the on-delay), the chosen profile applies and replaces the schedule or threshold logic (e.g. home office via light, bedroom via person). Open window, summer mode, manual change and \"nobody home\" (no comfort) take precedence. Unknown/unavailable counts as inactive.",
+              "heating_trigger_entity": "Optional, this room only: one or more entities, e.g. a switch, binary sensor, input_boolean, light or person. While one of them is on/home (after the on-delay), the chosen profile applies and replaces the schedule or threshold logic (e.g. home office via light, bedroom via person). Open window, summer mode, manual change and \"nobody home\" (no comfort) take precedence. Unknown/unavailable counts as inactive.",
               "heating_trigger_require_all": "Only relevant with several triggers: off = one active entity is enough (OR), on = all chosen entities must be active at the same time (AND). On-delay and hold time apply to the result.",
               "heating_trigger_profile": "Profile applied while the trigger is active (default Comfort; for a person, home means Comfort).",
               "heating_trigger_on_delay_minutes": "Minutes the trigger must stay active before it applies (default 5, 0 = immediately).",
               "heating_trigger_hold_minutes": "Minutes the profile still applies after the trigger ends (default 15, 0 = revert immediately).",
-              "usage_entities": "Optional, this room only: lights (later presence sensors) used to detect room usage. The integration learns in which hours the room is used on weekdays and weekends (persons from \"Heating\" - presence are taken into account). In addition the integration learns from manual changes at the thermostat (comfort set by hand = used, deliberate setback = not used) - also without signals. Learning always runs; the heating follows what was learned with \"Use learned times\".",
+              "usage_entities": "Optional, this room only: entities (light, switch, binary sensor, input_boolean) used to detect room usage - useful only for signals with a regular rhythm (e.g. light or presence), not for short-term ones like a home-office switch (use the dynamic trigger for that). The integration learns in which hours the room is used on weekdays and weekends (persons from \"Heating\" - presence are taken into account). In addition the integration learns from manual changes at the thermostat (comfort set by hand = used, deliberate setback = not used) - also without signals. Learning always runs; the heating follows what was learned with \"Use learned times\".",
               "usage_learning_enabled": "Empty = use the global setting from \"Smart Climate options\". Yes: Comfort in typically used hours, otherwise Standby - replaces the schedule once enough has been learned. No: learn and display only. Learning uses usage signals (light, person) and manual changes at the thermostat. Open window, summer mode, trigger, manual change, the schedule's night profile, presence and the holiday/workday sensor take precedence. Currently global: {global_usage_learning_enabled}"
             }
           },
