@@ -463,7 +463,10 @@ _CORE_PARAMETER_KEYS = (
 
 
 def _entity_marker(
-    key: str, defaults: dict | None, required: bool = True
+    key: str,
+    defaults: dict | None,
+    required: bool = True,
+    multiple: bool = False,
 ) -> vol.Marker:
     """Erzeugt vol.Required/vol.Optional - inkl. Vorbelegung mit dem aktuellen
     Wert, falls beim Bearbeiten eines bestehenden Eintrags einer vorliegt.
@@ -483,6 +486,11 @@ def _entity_marker(
     marker_cls = vol.Required if required else vol.Optional
     if value in (None, "", []):
         return marker_cls(key)
+    if multiple and isinstance(value, str):
+        # Ein früher als einzelner String gespeicherter Wert muss bei einer
+        # Mehrfachauswahl als Liste vorbelegt werden, sonst lehnt Home
+        # Assistant das Absenden mit "Value should be a list" ab (Lektion 213).
+        value = [value]
     if required:
         return marker_cls(key, default=value)
     return marker_cls(key, description={"suggested_value": value})
@@ -1505,7 +1513,7 @@ def _build_room_schema(
                     )
                 ),
                 _entity_marker(
-                    CONF_HEATING_PRESENCE_ENTITIES, defaults, required=False
+                    CONF_HEATING_PRESENCE_ENTITIES, defaults, required=False, multiple=True
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(
                         domain="person",
@@ -1533,17 +1541,7 @@ def _build_room_schema(
             {
                 heating_schedule_marker: heating_schedule_sel,
                 _entity_marker(
-                    CONF_USAGE_ENTITIES, defaults, required=False
-                ): selector.EntitySelector(
-                    selector.EntitySelectorConfig(
-                        domain=USAGE_DOMAINS,
-                        multiple=True,
-                        **({"include_entities": usage_include} if usage_include else {}),
-                    )
-                ),
-                usage_learning_marker: usage_learning_sel,
-                _entity_marker(
-                    CONF_HEATING_TRIGGER_ENTITY, defaults, required=False
+                    CONF_HEATING_TRIGGER_ENTITY, defaults, required=False, multiple=True
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(
                         domain=TRIGGER_DOMAINS,
@@ -1594,6 +1592,16 @@ def _build_room_schema(
                         min=0, max=720, step=1, unit_of_measurement="min",
                     )
                 ),
+                _entity_marker(
+                    CONF_USAGE_ENTITIES, defaults, required=False, multiple=True
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        domain=USAGE_DOMAINS,
+                        multiple=True,
+                        **({"include_entities": usage_include} if usage_include else {}),
+                    )
+                ),
+                usage_learning_marker: usage_learning_sel,
                 **{
                     marker: sel
                     for marker, sel in time_field_markers.values()
@@ -1607,7 +1615,7 @@ def _build_room_schema(
         vol.Schema(
             {
                 _entity_marker(
-                    CONF_SONOS_ENTITY, defaults, required=False
+                    CONF_SONOS_ENTITY, defaults, required=False, multiple=True
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(
                         domain="media_player",

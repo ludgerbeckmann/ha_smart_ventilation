@@ -249,7 +249,7 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
   Richtwerte in einem Update lassen Ihre gespeicherten Anpassungen unberührt.
 
 - **Nutzungserkennung (lernende Heizzeiten, ab 1.13.0):** Im Abschnitt
-  "Heizungs-Zeitplan" eines Raums wählen Sie unter **"Nutzungs-Signale"** ein
+  "Heizungs-Zeitplan" eines Raums wählen Sie unter **"Nutzungs-Signale"** (nur Signale mit festem Rhythmus, nicht kurzfristige wie einen Homeoffice-Schalter) ein
   oder mehrere Lichter (später auch Präsenzsensoren). Die Integration lernt
   daraus, in welchen Stunden der Raum an **Werktagen** und am **Wochenende**
   genutzt wird. Als genutzt zählt eine Stunde, wenn mindestens ein Signal an
