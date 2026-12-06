@@ -326,6 +326,11 @@ DEFAULT_HEATING_PREHEAT_MINUTES = {
 # davon unberührt.
 # Abschnitte des Heizplans unter dieser Länge werden in der Anzeige geglättet.
 HEATING_PLAN_MIN_SEGMENT_MINUTES = 30
+# Sollwert-Abweichung vom Preset: ab diesem Unterschied (°C) gilt der Sollwert als
+# angepasst; Beruhigungszeit, bis der Sollwert nach einem Preset-Wechsel als
+# Vergleichswert übernommen wird (Lektion 215).
+PRESET_DEVIATION_THRESHOLD = 0.5
+PRESET_REFERENCE_SETTLE_SECONDS = 30
 HEATING_PREHEAT_AUTO_MAX_MINUTES = {
     HEATING_TYPE_RADIATOR: 60,
     HEATING_TYPE_FLOOR: 60,

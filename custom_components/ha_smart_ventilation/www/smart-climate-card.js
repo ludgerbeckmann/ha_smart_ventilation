@@ -1975,7 +1975,7 @@ const SC_OPTIMISTIC_MS = 8000;
 const SC_SVG_MINUS = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19,13H5V11H19V13Z"/></svg>';
 const SC_SVG_PLUS = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg>';
 
-function scBuildThermostat(container, heatingId, root) {
+function scBuildThermostat(container, heatingId, root, roomId) {
   let pending = null;
   let timer = null;
   let sig = "";
@@ -1983,6 +1983,10 @@ function scBuildThermostat(container, heatingId, root) {
   // Sofortige Rückmeldung (Lektion 160): ein getipptes Preset/ein Betriebsmodus gilt
   // sofort als aktiv, bis das Gerät es bestätigt, höchstens SC_OPTIMISTIC_MS lang.
   const opt = { preset: null, mode: null };
+  // Erneutes Tippen auf das aktive, abweichende Preset: gilt sofort als zurückgesetzt, bis die
+  // Raum-Entität die Abweichung nicht mehr meldet (höchstens SC_OPTIMISTIC_MS).
+  let resetting = false;
+  let resetTimer = null;
   const optTimer = { preset: null, mode: null };
   const clearOpt = (kind) => {
     clearTimeout(optTimer[kind]);
@@ -2008,7 +2012,16 @@ function scBuildThermostat(container, heatingId, root) {
     if (opt.mode !== null && st.state === opt.mode) clearOpt("mode");
     const shownPreset = opt.preset !== null ? opt.preset : a.preset_mode;
     const shownMode = opt.mode !== null ? opt.mode : st.state;
-    const next = JSON.stringify([st.state, a.current_temperature, a.temperature, a.hvac_action, a.preset_mode, a.hvac_modes, a.preset_modes, a.target_temp_step, a.min_temp, a.max_temp, pending, opt.preset, opt.mode]);
+    // Weicht der Sollwert vom Preset-Sollwert ab (Attribute der Raum-Entität, Lektion 215),
+    // zeigt das aktive Preset nur den Rand; ein getipptes Preset gilt sofort als erledigt.
+    const ra = (roomId && hass.states[roomId] && hass.states[roomId].attributes) || {};
+    if (resetting && ra.heizung_sollwert_abweichend !== true) {
+      resetting = false;
+      clearTimeout(resetTimer);
+    }
+    const deviates = !resetting && opt.preset === null && ra.heizung_sollwert_abweichend === true;
+    const refTemp = deviates ? ra.heizung_preset_sollwert : null;
+    const next = JSON.stringify([st.state, a.current_temperature, a.temperature, a.hvac_action, a.preset_mode, a.hvac_modes, a.preset_modes, a.target_temp_step, a.min_temp, a.max_temp, pending, opt.preset, opt.mode, deviates, refTemp, resetting]);
     if (next === sig) return;
     sig = next;
     const unavailable = st.state === "unavailable" || st.state === "unknown";
@@ -2024,7 +2037,7 @@ function scBuildThermostat(container, heatingId, root) {
     }
     const chips = (list, active, kind, map) =>
       `<div class="sc-th-chips${list.length > 4 ? " wrap" : ""}">` +
-      list.map((m) => { const mc = kind === "preset" && m === active ? SC_HEATING_COLOR[scPresetMode(m)] : ""; return `<button type="button" class="sc-th-chip${m === active ? " on" : ""}${mc ? " mc" : ""}"${mc ? ` style="--mc:${mc}"` : ""} data-th="${kind}" data-v="${esc(m)}">${esc(scLabel(map, m))}</button>`; }).join("") +
+      list.map((m) => { const mc = kind === "preset" && m === active ? SC_HEATING_COLOR[scPresetMode(m)] : ""; const dev = deviates && kind === "preset" && m === active; const tip = dev ? ` title="${esc(`Sollwert angepasst${refTemp !== null && refTemp !== undefined ? ` (Preset: ${String(refTemp).replace(".", ",")} °C)` : ""}, tippen zum Zurücksetzen`)}"` : ""; return `<button type="button" class="sc-th-chip${m === active ? " on" : ""}${mc ? " mc" : ""}${dev ? " dev" : ""}"${mc ? ` style="--mc:${mc}"` : ""}${tip} data-th="${kind}" data-v="${esc(m)}">${esc(scLabel(map, m))}</button>`; }).join("") +
       "</div>";
     if (!unavailable && Array.isArray(a.hvac_modes) && a.hvac_modes.length > 1) html += chips(a.hvac_modes, shownMode, "mode", SC_HVAC_LABEL);
     if (!unavailable && Array.isArray(a.preset_modes) && a.preset_modes.length > 0) html += chips(a.preset_modes, shownPreset, "preset", SC_PRESET_LABEL);
@@ -2064,6 +2077,15 @@ function scBuildThermostat(container, heatingId, root) {
       // Ein bereits aktives Preset wird bewusst erneut gesetzt: das verwirft eine von Hand
       // geänderte Solltemperatur (Lektion 160). Nur der Betriebsmodus wird nicht wiederholt.
       if (key === "mode" && last.state === value && opt.mode === null) return;
+      if (key === "preset" && a.preset_mode === value) {
+        resetting = true;
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+          resetting = false;
+          sig = "";
+          render(root.hass);
+        }, SC_OPTIMISTIC_MS);
+      }
       clearOpt(key);
       opt[key] = value;
       optTimer[key] = setTimeout(() => {
@@ -2084,7 +2106,7 @@ function scBuildThermostat(container, heatingId, root) {
     }
   });
   render(root.hass);
-  return { update: render, stop: () => { clearTimeout(timer); clearOpt("preset"); clearOpt("mode"); } };
+  return { update: render, stop: () => { clearTimeout(timer); clearTimeout(resetTimer); clearOpt("preset"); clearOpt("mode"); } };
 }
 
 // Eine more-info-Anfrage für einen Raum-Sensor dieser Integration öffnet statt
@@ -2186,6 +2208,7 @@ function openRoomDialog(key) {
     ".sc-th-chips.wrap .sc-th-chip{flex:0 1 auto;padding:6px 14px;font-size:14px}" +
     ".sc-th-chip.on{background:var(--primary-color,#03a9f4);border-color:var(--primary-color,#03a9f4);color:var(--text-primary-color,#fff)}" +
     ".sc-th-chip.on.mc{background:var(--mc);border-color:var(--mc);color:#1b1b1b}" +
+    ".sc-th-chip.on.dev{background:transparent;border:2px solid var(--mc,var(--primary-color,#03a9f4));color:inherit}" +
     ".sc-room-thermo-fb{display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 16px}" +
     ".sc-room-thermo-fb button{border:1px solid var(--divider-color,#999);border-radius:18px;background:transparent;color:inherit;padding:8px 16px;font-size:var(--sc-fl);cursor:pointer}" +
     ".sc-room-missing{padding:8px 16px 24px}" +
@@ -2334,7 +2357,7 @@ function openRoomDialog(key) {
       const th = document.createElement("div");
       th.className = "sc-room-thermo";
       c._thermoEl = th;
-      ctl = scBuildThermostat(th, hid, root);
+      ctl = scBuildThermostat(th, hid, root, id);
     }
     c.hass = h;
     body.appendChild(c);
@@ -2401,7 +2424,7 @@ function openRoomDialog(key) {
   // Thermostat der Heizung: eigene Bedienelemente (siehe scBuildThermostat).
   let thermoCtl = null;
   if (hasHeating) {
-    thermoCtl = scBuildThermostat(thermo, heatingId, root);
+    thermoCtl = scBuildThermostat(thermo, heatingId, root, entityId);
   }
 
   // In <body> einhängen: <home-assistant> hat ein eigenes Shadow-DOM ohne

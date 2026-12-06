@@ -104,6 +104,8 @@ from .const import (
     DEFAULT_HEATING_PREHEAT_AUTO,
     DEFAULT_HEATING_PREHEAT_MINUTES,
     HEATING_PLAN_MIN_SEGMENT_MINUTES,
+    PRESET_DEVIATION_THRESHOLD,
+    PRESET_REFERENCE_SETTLE_SECONDS,
     HEATING_PREHEAT_AUTO_MAX_MINUTES,
     DEFAULT_HEATING_TRIGGER_PROFILE,
     DEFAULT_HEATING_TRIGGER_ON_DELAY_MINUTES,
@@ -516,6 +518,12 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         self._preheat_info: dict | None = None
         self._heating_plan_cache: tuple | None = None
         self._comfort_setpoint_cache: float | None = None
+        # Sollwert je Preset unmittelbar nach dem Wechsel (Vergleichswert für
+        # "Sollwert angepasst", Lektion 215); nicht über Neustarts gespeichert.
+        self._preset_setpoints: dict[str, float] = {}
+        self._preset_ref_preset: str | None = None
+        self._preset_ref_pending_since: datetime | None = None
+        self._preset_ref_pending_target: float | None = None
         self._preheating = False
         # Vorheizen wird einmal gestartet und bleibt bis zum Beginn der Nutzung
         # bzw. des Zeitplan-Comforts bestehen (Lektion 193) - sonst schrumpft
@@ -1231,6 +1239,12 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                 attrs["heizung_tagesverlauf"] = [list(e) for e in self._heating_log]
                 attrs["heizung_tagesverlauf_tag"] = self._heating_log_day.isoformat()
             attrs["heizung_zieltemperatur"] = current_target
+            ref_value, ref_deviates = self._update_preset_reference(
+                self._get_heating_live_preset_mode(heating_entity), current_target
+            )
+            if ref_value is not None:
+                attrs["heizung_preset_sollwert"] = ref_value
+                attrs["heizung_sollwert_abweichend"] = ref_deviates
             attrs["heizung_grund"] = self._heating_reason
             attrs.update(self._usage_attributes())
             day_plan = self._heating_day_plan()
@@ -3083,6 +3097,65 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             self._global_config().get(CONF_HEATING_SYSTEM, DEFAULT_HEATING_SYSTEM)
             == HEATING_SYSTEM_PRESET
         )
+
+    def _update_preset_reference(
+        self, preset: str | None, target: float | None
+    ) -> tuple[float | None, bool]:
+        """Lernt je Preset den Sollwert, den das Gerät unmittelbar nach dem
+        Wechsel meldet, und liefert (Vergleichswert, weicht ab).
+
+        Der allererste beobachtete Preset nach einem Start wird nicht gelernt
+        (das Gerät könnte schon verstellt sein) - die Anzeige bleibt dann
+        neutral, bis ein Wechsel stattfindet. Nach einem Wechsel gilt der
+        Sollwert als Vergleichswert, sobald er PRESET_REFERENCE_SETTLE_SECONDS
+        unverändert blieb (KNX meldet Preset und Temperatur nacheinander).
+        Spätere Änderungen bei gleichem Preset sind Handeingriffe."""
+        if preset is None:
+            return None, False
+        now = dt_util.utcnow()
+        if preset != self._preset_ref_preset:
+            known = self._preset_ref_preset is not None
+            self._preset_ref_preset = preset
+            self._preset_setpoints.pop(preset, None)
+            if known and target is not None:
+                self._preset_ref_pending_since = now
+                self._preset_ref_pending_target = target
+                self._schedule_preset_reference_check()
+            else:
+                self._preset_ref_pending_since = None
+                self._preset_ref_pending_target = None
+        elif self._preset_ref_pending_since is not None:
+            if target is None:
+                pass
+            elif (
+                self._preset_ref_pending_target is None
+                or abs(target - self._preset_ref_pending_target) > 0.01
+            ):
+                self._preset_ref_pending_target = target
+                self._preset_ref_pending_since = now
+                self._schedule_preset_reference_check()
+            elif (
+                now - self._preset_ref_pending_since
+            ).total_seconds() >= PRESET_REFERENCE_SETTLE_SECONDS:
+                self._preset_setpoints[preset] = target
+                self._preset_ref_pending_since = None
+                self._preset_ref_pending_target = None
+        ref = self._preset_setpoints.get(preset)
+        if ref is None or target is None:
+            return ref, False
+        return ref, abs(target - ref) >= PRESET_DEVIATION_THRESHOLD
+
+    def _schedule_preset_reference_check(self) -> None:
+        """Schreibt den Zustand nach der Beruhigungszeit noch einmal, damit
+        der Vergleichswert auch ohne weitere Zustandsänderung übernommen wird."""
+        if self.hass is None:
+            return
+
+        @callback
+        def _later(_now) -> None:
+            self.async_write_ha_state()
+
+        async_call_later(self.hass, PRESET_REFERENCE_SETTLE_SECONDS + 2, _later)
 
     def _heating_comfort_setpoint(self) -> float | None:
         """Comfort-Sollwert für Vorheizen/Aufheizrate: beim Sollwert-
