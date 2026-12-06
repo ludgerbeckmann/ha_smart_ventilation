@@ -1665,7 +1665,7 @@ class SmartClimateCard extends HTMLElement {
         margin-top: 0; padding: 8px 6px; overflow: auto; overscroll-behavior: contain;
         border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.35)); border-top: 0; border-radius: 0 0 14px 14px;
         background: var(--ha-dialog-surface-background, var(--mdc-theme-surface, var(--card-background-color, #fff)));
-        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+        box-shadow: 0 14px 20px -14px rgba(0, 0, 0, 0.6);
       }
       .cr-plant { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .plan-extra { margin-top: 2px; line-height: 1.3; font-size: 0.86em; }
@@ -2033,7 +2033,11 @@ function scBuildThermostat(container, heatingId, root, roomId) {
     if (unavailable) html += '<div class="sc-th-top"><span>Heizung nicht verfügbar</span></div>';
     if (!unavailable && target !== undefined && target !== null) {
       if (heating || a.hvac_action === "idle") html += `<div class="sc-th-state${heating ? " heating" : ""}">${heating ? "Heizbetrieb" : "Leerlauf"}</div>`;
-      html += `<div class="sc-th-set${heating ? " heating" : ""}"><button type="button" class="sc-th-btn" data-th="minus" aria-label="Kälter">${SC_SVG_MINUS}</button><div class="sc-th-val" data-th="more" role="button" aria-label="Details der Heizung">${scSetpointHtml(target)}</div><button type="button" class="sc-th-btn" data-th="plus" aria-label="Wärmer">${SC_SVG_PLUS}</button></div>`;
+      const lim = (x) => (x === null || x === undefined || x === "" ? NaN : Number(x));
+      const tNum = Number(target);
+      const atMin = Number.isFinite(lim(a.min_temp)) && Number.isFinite(tNum) && tNum <= lim(a.min_temp);
+      const atMax = Number.isFinite(lim(a.max_temp)) && Number.isFinite(tNum) && tNum >= lim(a.max_temp);
+      html += `<div class="sc-th-set${heating ? " heating" : ""}"><button type="button" class="sc-th-btn" data-th="minus" aria-label="Kälter"${atMin ? " disabled" : ""}>${SC_SVG_MINUS}</button><div class="sc-th-val" data-th="more" role="button" aria-label="Details der Heizung">${scSetpointHtml(target)}</div><button type="button" class="sc-th-btn" data-th="plus" aria-label="Wärmer"${atMax ? " disabled" : ""}>${SC_SVG_PLUS}</button></div>`;
     }
     const chips = (list, active, kind, map) =>
       `<div class="sc-th-chips${list.length > 4 ? " wrap" : ""}">` +
@@ -2060,8 +2064,13 @@ function scBuildThermostat(container, heatingId, root, roomId) {
       const cur = pending !== null ? pending : Number(a.temperature);
       if (Number.isNaN(cur)) return;
       let v = Math.round((cur + (kind === "plus" ? step : -step)) / step) * step;
-      if (Number.isFinite(Number(a.min_temp))) v = Math.max(Number(a.min_temp), v);
-      if (Number.isFinite(Number(a.max_temp))) v = Math.min(Number(a.max_temp), v);
+      const lo = a.min_temp === null || a.min_temp === undefined ? NaN : Number(a.min_temp);
+      const hi = a.max_temp === null || a.max_temp === undefined ? NaN : Number(a.max_temp);
+      if (Number.isFinite(lo)) v = Math.max(lo, v);
+      if (Number.isFinite(hi)) v = Math.min(hi, v);
+      // Liegt der Sollwert schon außerhalb der gemeldeten Grenzen (z. B. 22 bei max_temp 21),
+      // darf ein Tipp ihn nie in die Gegenrichtung bewegen (Lektion 216).
+      if ((kind === "plus" && v < cur) || (kind === "minus" && v > cur)) return;
       pending = Math.round(v * 100) / 100;
       sig = "";
       render(root.hass);
@@ -2201,7 +2210,7 @@ function openRoomDialog(key) {
     ".sc-th-val small{font-size:22px;font-weight:400;color:var(--secondary-text-color,#727272)}" +
     ".sc-th-val .sc-th-dec{font-size:28px;color:inherit}" +
     "@media (max-width:340px){.sc-th-set{gap:12px}.sc-th-set.heating .sc-th-val::before{left:-8px;right:-8px}}" +
-    ".sc-th-btn{width:48px;height:48px;border-radius:50%;border:1px solid var(--secondary-text-color,#9b9b9b);background:transparent;color:var(--secondary-text-color,#9b9b9b);padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}" +
+    ".sc-th-btn{width:48px;height:48px;border-radius:50%;border:1px solid var(--secondary-text-color,#9b9b9b);background:transparent;color:var(--secondary-text-color,#9b9b9b);padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}.sc-th-btn:disabled{opacity:.35;cursor:default}" +
     ".sc-th-chips{display:flex;flex-wrap:nowrap;gap:5px;justify-content:center}" +
     ".sc-th-chips.wrap{flex-wrap:wrap;gap:8px}" +
     ".sc-th-chip{flex:1 1 auto;min-width:0;border:1px solid var(--divider-color,#999);border-radius:16px;background:transparent;color:inherit;padding:7px 5px;font-size:clamp(10.5px,3.3vw,14px);white-space:nowrap;text-align:center;cursor:pointer}" +
