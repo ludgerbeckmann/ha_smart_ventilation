@@ -1661,7 +1661,7 @@ class SmartClimateCard extends HTMLElement {
       .cr-planfold { position: relative; }
       .cr-planfold:not(.open) .plan-pop { display: none; }
       .cr-planfold.open .plan-pop {
-        position: absolute; left: -6px; right: -6px; top: 100%; z-index: 6; box-sizing: border-box;
+        position: absolute; left: -11px; right: -11px; top: 100%; z-index: 6; box-sizing: border-box;
         margin-top: 0; padding: 8px 6px; overflow: auto; overscroll-behavior: contain;
         border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.35)); border-top: 0; border-radius: 0 0 14px 14px;
         background: var(--ha-dialog-surface-background, var(--mdc-theme-surface, var(--card-background-color, #fff)));
