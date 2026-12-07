@@ -3131,7 +3131,9 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                 # Echter Wechsel: Vergleichswert neu lernen. Der erste Preset
                 # nach einem Start behält den wiederhergestellten Wert.
                 self._preset_setpoints.pop(preset, None)
-            if known and target is not None:
+            if known:
+                # Auch ohne Sollwert (KNX meldet ihn 1-2 s nach dem Preset)
+                # mit dem Lernen beginnen: der Sollwert startet den Timer neu.
                 self._preset_ref_pending_since = now
                 self._preset_ref_pending_target = target
                 self._schedule_preset_reference_check()
