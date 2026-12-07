@@ -1245,6 +1245,10 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             if ref_value is not None:
                 attrs["heizung_preset_sollwert"] = ref_value
                 attrs["heizung_sollwert_abweichend"] = ref_deviates
+            if self._preset_setpoints:
+                attrs["heizung_preset_sollwerte"] = {
+                    k: round(v, 2) for k, v in self._preset_setpoints.items()
+                }
             attrs["heizung_grund"] = self._heating_reason
             attrs.update(self._usage_attributes())
             day_plan = self._heating_day_plan()
@@ -1383,6 +1387,13 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                     self._heating_mode_since = dt_util.parse_datetime(
                         attrs["heizung_modus_seit"]
                     )
+            known_refs = attrs.get("heizung_preset_sollwerte")
+            if isinstance(known_refs, dict):
+                for key, val in known_refs.items():
+                    try:
+                        self._preset_setpoints[str(key)] = float(val)
+                    except (TypeError, ValueError):
+                        continue
             if attrs.get("heizung_uebersteuerung_seit"):
                 self._heating_override_since = dt_util.parse_datetime(
                     attrs["heizung_uebersteuerung_seit"]
@@ -3116,7 +3127,10 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         if preset != self._preset_ref_preset:
             known = self._preset_ref_preset is not None
             self._preset_ref_preset = preset
-            self._preset_setpoints.pop(preset, None)
+            if known:
+                # Echter Wechsel: Vergleichswert neu lernen. Der erste Preset
+                # nach einem Start behält den wiederhergestellten Wert.
+                self._preset_setpoints.pop(preset, None)
             if known and target is not None:
                 self._preset_ref_pending_since = now
                 self._preset_ref_pending_target = target

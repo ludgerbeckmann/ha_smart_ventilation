@@ -1971,6 +1971,14 @@ function scLabel(map, key) {
 }
 
 const SC_OPTIMISTIC_MS = 8000;
+// Nach einem Tipp fragt der Dialog kurz häufiger nach neuen Zuständen (Lektion 217).
+const SC_FAST_POLL_MS = 500;
+const SC_SLOW_POLL_MS = 2000;
+const SC_FAST_POLL_WINDOW_MS = 10000;
+let scBoostUntil = 0;
+function scBoostPolling() {
+  scBoostUntil = Date.now() + SC_FAST_POLL_WINDOW_MS;
+}
 
 const SC_SVG_MINUS = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19,13H5V11H19V13Z"/></svg>';
 const SC_SVG_PLUS = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg>';
@@ -1983,10 +1991,27 @@ function scBuildThermostat(container, heatingId, root, roomId) {
   // Sofortige Rückmeldung (Lektion 160): ein getipptes Preset/ein Betriebsmodus gilt
   // sofort als aktiv, bis das Gerät es bestätigt, höchstens SC_OPTIMISTIC_MS lang.
   const opt = { preset: null, mode: null };
-  // Erneutes Tippen auf das aktive, abweichende Preset: gilt sofort als zurückgesetzt, bis die
-  // Raum-Entität die Abweichung nicht mehr meldet (höchstens SC_OPTIMISTIC_MS).
-  let resetting = false;
-  let resetTimer = null;
+  // Angenommener Sollwert (Lektion 217): nach einem Tipp auf Plus/Minus der gesendete Wert, nach
+  // einem Tipp auf ein Preset dessen gelernter Sollwert - bis das Gerät ihn meldet (höchstens
+  // SC_OPTIMISTIC_MS). Erneutes Tippen auf das aktive, abweichende Preset zeigt so sofort den
+  // Preset-Sollwert und damit ein gefülltes Chip.
+  let hold = null;
+  let holdTimer = null;
+  const clearHold = () => {
+    clearTimeout(holdTimer);
+    holdTimer = null;
+    hold = null;
+  };
+  const setHold = (value) => {
+    clearHold();
+    if (!Number.isFinite(value)) return;
+    hold = value;
+    holdTimer = setTimeout(() => {
+      clearHold();
+      sig = "";
+      render(root.hass);
+    }, SC_OPTIMISTIC_MS);
+  };
   const optTimer = { preset: null, mode: null };
   const clearOpt = (kind) => {
     clearTimeout(optTimer[kind]);
@@ -2006,7 +2031,9 @@ function scBuildThermostat(container, heatingId, root, roomId) {
       return;
     }
     const a = st.attributes || {};
-    const target = pending !== null ? pending : a.temperature;
+    // Bestätigt das Gerät den angenommenen Sollwert, entfällt die Annahme.
+    if (hold !== null && Number.isFinite(Number(a.temperature)) && Math.abs(Number(a.temperature) - hold) < 0.05) clearHold();
+    const target = pending !== null ? pending : hold !== null ? hold : a.temperature;
     // Bestätigt das Gerät den angenommenen Wert, entfällt die Annahme.
     if (opt.preset !== null && a.preset_mode === opt.preset) clearOpt("preset");
     if (opt.mode !== null && st.state === opt.mode) clearOpt("mode");
@@ -2015,13 +2042,13 @@ function scBuildThermostat(container, heatingId, root, roomId) {
     // Weicht der Sollwert vom Preset-Sollwert ab (Attribute der Raum-Entität, Lektion 215),
     // zeigt das aktive Preset nur den Rand; ein getipptes Preset gilt sofort als erledigt.
     const ra = (roomId && hass.states[roomId] && hass.states[roomId].attributes) || {};
-    if (resetting && ra.heizung_sollwert_abweichend !== true) {
-      resetting = false;
-      clearTimeout(resetTimer);
-    }
-    const deviates = !resetting && opt.preset === null && ra.heizung_sollwert_abweichend === true;
-    const refTemp = deviates ? ra.heizung_preset_sollwert : null;
-    const next = JSON.stringify([st.state, a.current_temperature, a.temperature, a.hvac_action, a.preset_mode, a.hvac_modes, a.preset_modes, a.target_temp_step, a.min_temp, a.max_temp, pending, opt.preset, opt.mode, deviates, refTemp, resetting]);
+    // Abweichung wird hier aus dem angezeigten Sollwert gegen den gelernten Preset-Sollwert
+    // gerechnet (nicht aus dem Backend-Flag), damit sie ohne Verzögerung reagiert.
+    const refAll = ra.heizung_preset_sollwert === null || ra.heizung_preset_sollwert === undefined ? NaN : Number(ra.heizung_preset_sollwert);
+    const effNum = target === null || target === undefined ? NaN : Number(target);
+    const deviates = opt.preset === null && Number.isFinite(refAll) && Number.isFinite(effNum) && Math.abs(effNum - refAll) >= 0.5;
+    const refTemp = deviates ? refAll : null;
+    const next = JSON.stringify([st.state, a.current_temperature, a.temperature, a.hvac_action, a.preset_mode, a.hvac_modes, a.preset_modes, a.target_temp_step, a.min_temp, a.max_temp, pending, hold, opt.preset, opt.mode, deviates, refTemp]);
     if (next === sig) return;
     sig = next;
     const unavailable = st.state === "unavailable" || st.state === "unknown";
@@ -2072,13 +2099,26 @@ function scBuildThermostat(container, heatingId, root, roomId) {
       // darf ein Tipp ihn nie in die Gegenrichtung bewegen (Lektion 216).
       if ((kind === "plus" && v < cur) || (kind === "minus" && v > cur)) return;
       pending = Math.round(v * 100) / 100;
+      clearHold();
       sig = "";
       render(root.hass);
       clearTimeout(timer);
+      scBoostPolling();
       timer = setTimeout(() => {
         const t = pending;
         pending = null;
-        call("set_temperature", { temperature: t });
+        setHold(t);
+        sig = "";
+        render(root.hass);
+        scBoostPolling();
+        const res = call("set_temperature", { temperature: t });
+        if (res && typeof res.catch === "function") {
+          res.catch(() => {
+            clearHold();
+            sig = "";
+            render(root.hass);
+          });
+        }
       }, 700);
     } else if (kind === "mode" || kind === "preset") {
       const key = kind === "mode" ? "mode" : "preset";
@@ -2086,14 +2126,18 @@ function scBuildThermostat(container, heatingId, root, roomId) {
       // Ein bereits aktives Preset wird bewusst erneut gesetzt: das verwirft eine von Hand
       // geänderte Solltemperatur (Lektion 160). Nur der Betriebsmodus wird nicht wiederholt.
       if (key === "mode" && last.state === value && opt.mode === null) return;
-      if (key === "preset" && a.preset_mode === value) {
-        resetting = true;
-        clearTimeout(resetTimer);
-        resetTimer = setTimeout(() => {
-          resetting = false;
-          sig = "";
-          render(root.hass);
-        }, SC_OPTIMISTIC_MS);
+      if (key === "preset") {
+        // Erwarteten Sollwert des Presets sofort zeigen (gelernt, Lektion 217).
+        const hs = root.hass;
+        const rr = (roomId && hs && hs.states && hs.states[roomId] && hs.states[roomId].attributes) || {};
+        const known = rr.heizung_preset_sollwerte && typeof rr.heizung_preset_sollwerte === "object" ? rr.heizung_preset_sollwerte[value] : undefined;
+        const fallbackRef = a.preset_mode === value ? rr.heizung_preset_sollwert : undefined;
+        const expected = known !== undefined && known !== null ? Number(known) : fallbackRef !== undefined && fallbackRef !== null ? Number(fallbackRef) : NaN;
+        clearTimeout(timer);
+        pending = null;
+        if (Number.isFinite(expected)) setHold(expected);
+        else clearHold();
+        scBoostPolling();
       }
       clearOpt(key);
       opt[key] = value;
@@ -2115,7 +2159,7 @@ function scBuildThermostat(container, heatingId, root, roomId) {
     }
   });
   render(root.hass);
-  return { update: render, stop: () => { clearTimeout(timer); clearTimeout(resetTimer); clearOpt("preset"); clearOpt("mode"); } };
+  return { update: render, stop: () => { clearTimeout(timer); clearHold(); clearOpt("preset"); clearOpt("mode"); } };
 }
 
 // Eine more-info-Anfrage für einen Raum-Sensor dieser Integration öffnet statt
@@ -2596,8 +2640,13 @@ function openRoomDialog(key) {
   panel.addEventListener("touchcancel", () => swipeEnd(null), { passive: true });
   // Bei offenem Dialog neue Zustände übernehmen (die Karte selbst bekommt
   // hass sonst nur vom Dashboard).
+  let lastTick = 0;
   const tick = () => {
     if (touching()) return;
+    // Normal alle 2 s, nach einem Tipp kurz alle 0,5 s (Lektion 217).
+    const nowMs = Date.now();
+    if (nowMs >= scBoostUntil && nowMs - lastTick < SC_SLOW_POLL_MS - 50) return;
+    lastTick = nowMs;
     if (sw && !touching()) { // Geste ohne Ende (verlorenes touchend): zurückfedern
       sw = null;
       panel.style.transition = "transform .2s ease-out";
@@ -2615,7 +2664,7 @@ function openRoomDialog(key) {
     if (thermoCtl && current) thermoCtl.update(current);
     syncHeader();
   };
-  const timer = setInterval(tick, 2000);
+  const timer = setInterval(tick, SC_FAST_POLL_MS);
   // Seite dahinter sperren, solange der Dialog offen ist: nur über die Abfänger für
   // wheel/touch (unten), nicht über overflow auf html/body - das setzte in der iOS-App
   // die Scrollposition des Dashboards zurück (Lektion 161).
