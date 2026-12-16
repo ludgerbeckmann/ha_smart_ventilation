@@ -701,6 +701,14 @@ SHOWER_MIN_HISTORY_MINUTES = 3
 # (typisch +-3 bis 5, in Spitzen bis ca. 9 Punkte bei offenem Fenster), eine
 # echte Dusche steigt um deutlich mehr (typisch +30 bis 40 Punkte).
 SHOWER_MIN_RISE_POINTS = 8.0
+# Bei niedrigem Ausgangswert ist ein größerer Anstieg nötig:
+# max(SHOWER_MIN_RISE_POINTS, Faktor * (100 - Tiefpunkt)), höchstens
+# SHOWER_MAX_RISE_POINTS (20 -> 20 Punkte, 40 -> 15, 50 -> 12,5, 75 -> 8).
+SHOWER_RISE_HEADROOM_FACTOR = 0.25
+SHOWER_MAX_RISE_POINTS = 20.0
+# Ein kurzer, nie angesagter Lauf unter dieser Dauer wird beim Zusammenfassen
+# (SHOWER_MERGE_MINUTES) nicht mitgezählt.
+SHOWER_MERGE_MIN_RUN_MINUTES = 5.0
 
 # Ende der Dusche (siehe SmartVentilationBinarySensor._shower_end_reason()):
 # Das 10-Minuten-Fenster der Anstiegs-Rate allein erkennt das Ende erst, wenn

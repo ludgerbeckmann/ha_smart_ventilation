@@ -259,10 +259,13 @@ from .const import (
     SHOWER_END_NO_PEAK_MINUTES,
     SHOWER_END_TEMP_DROP,
     SHOWER_HUMIDITY_SATURATED,
+    SHOWER_MAX_RISE_POINTS,
+    SHOWER_MERGE_MIN_RUN_MINUTES,
     SHOWER_MERGE_MINUTES,
     SHOWER_MIN_HISTORY_MINUTES,
     SHOWER_MIN_RISE_POINTS,
     SHOWER_MIN_TEMP_RISE,
+    SHOWER_RISE_HEADROOM_FACTOR,
     SHOWER_SATURATED_MAX_MINUTES,
     SHOWER_TEMP_RISE_RECENT_MINUTES,
     SHOWER_RISE_LOOKBACK_MINUTES,
@@ -396,6 +399,8 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         # Fehlalarme, nicht über Neustarts hinweg wiederhergestellt.
         self._shower_log: deque[str] = deque(maxlen=_SHOWER_LOG_SIZE)
         self._shower_last_eval: tuple[float, float, float] | None = None
+        # Zeitpunkt des Tiefpunkts, ab dem der zuletzt erkannte Anstieg läuft
+        self._shower_rise_start = None
         # Zeitpunkt, seit dem diese Entität ihre Werte verfolgt (Start/Neuladen)
         # - im Protokoll als "nach Start" angegeben.
         self._started_at = dt_util.utcnow()
@@ -1901,20 +1906,43 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         while len(self._humidity_samples) > 1 and self._humidity_samples[0][0] < cutoff:
             self._humidity_samples.popleft()
 
-        oldest_time, oldest_value = self._humidity_samples[0]
-        elapsed_minutes = (now - oldest_time).total_seconds() / 60
-        if elapsed_minutes < SHOWER_MIN_HISTORY_MINUTES:
+        oldest_time, _oldest_value = self._humidity_samples[0]
+        history_minutes = (now - oldest_time).total_seconds() / 60
+        if history_minutes < SHOWER_MIN_HISTORY_MINUTES:
             # Noch nicht genug Historie, um einen Anstieg zu beurteilen
             # (z. B. direkt nach einem Start/Neuladen) - permissiv wie bei
             # "nicht konfiguriert" (siehe CLAUDE.md).
             return False
 
-        rise_rate = (humidity - oldest_value) / elapsed_minutes
-        self._shower_last_eval = (rise_rate, elapsed_minutes, oldest_value)
-        if humidity - oldest_value < SHOWER_MIN_RISE_POINTS:
+        # Bezugspunkt ist der Tiefpunkt im Fenster (der früheste, falls es
+        # mehrere gleiche gibt), nicht der älteste Wert: sinkt die Feuchte
+        # nach einer ersten Dusche noch, wäre der älteste Wert sonst ein
+        # Hochpunkt und der Anstieg der nächsten Dusche käme zu klein heraus.
+        low_time, low_value = min(
+            self._humidity_samples, key=lambda sample: sample[1]
+        )
+        rise = humidity - low_value
+        # Rate mindestens über die Mindest-Verlaufslänge gerechnet, damit ein
+        # kurzer Ausschlag nicht wegen einer winzigen Zeitspanne auslöst.
+        elapsed_minutes = max(
+            (now - low_time).total_seconds() / 60, SHOWER_MIN_HISTORY_MINUTES
+        )
+        rise_rate = rise / elapsed_minutes
+        self._shower_last_eval = (rise_rate, elapsed_minutes, low_value)
+        # Je niedriger der Ausgangswert, desto größer muss der Anstieg sein
+        # (20 -> 30 % kann Heizen/Lüften sein, 75 -> 90 % ist eine Dusche).
+        required_rise = min(
+            SHOWER_MAX_RISE_POINTS,
+            max(
+                SHOWER_MIN_RISE_POINTS,
+                SHOWER_RISE_HEADROOM_FACTOR * (100.0 - low_value),
+            ),
+        )
+        if rise < required_rise:
             # Zu kleiner Gesamtanstieg - normales Sensorrauschen/Schwankung,
             # auch wenn die Rate über kurze Zeit rechnerisch hoch wirkt.
             return False
+        self._shower_rise_start = low_time
         threshold = self._effective(
             CONF_SHOWER_RISE_THRESHOLD, DEFAULT_SHOWER_RISE_THRESHOLD
         )
@@ -1954,11 +1982,31 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         self._showering = detected
         if self._showering:
             if self._shower_on_since is None:
+                # Die Dusche zählt ab Beginn des Anstiegs, nicht erst ab der
+                # Erkennung (bei gesättigtem Sensor kann sie Minuten später
+                # erfolgen).
+                rise_start = self._shower_rise_start
+                start_ref = (
+                    rise_start if rise_start is not None and rise_start <= now else now
+                )
+                previous_minutes = (
+                    (self._shower_ended_at - self._shower_series_start).total_seconds()
+                    / 60
+                    if self._shower_ended_at is not None
+                    and self._shower_series_start is not None
+                    else 0.0
+                )
                 resumed = (
                     self._shower_ended_at is not None
                     and self._shower_series_start is not None
                     and now - self._shower_ended_at
                     <= timedelta(minutes=SHOWER_MERGE_MINUTES)
+                    # Ein kurzer Lauf, der nie angesagt wurde (z. B. ein
+                    # Ausschlag), gilt nicht als Teil der neuen Dusche.
+                    and (
+                        self._shower_announced_before
+                        or previous_minutes >= SHOWER_MERGE_MIN_RUN_MINUTES
+                    )
                 )
                 gap_minutes = (
                     (now - self._shower_ended_at).total_seconds() / 60
@@ -1966,12 +2014,15 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                     else None
                 )
                 if resumed:
-                    # Dieselbe Dusche nach kurzer Pause: Start bleibt der
-                    # erste, die Duschdauer-Ansage nicht doppelt.
-                    self._shower_on_since = self._shower_series_start
+                    # Dieselbe Dusche nach kurzer Pause: die Pause zählt nicht
+                    # als Duschzeit (Start um die bisherige Laufzeit vor den
+                    # neuen Anstieg gelegt), die Ansage nicht doppelt.
+                    self._shower_on_since = start_ref - timedelta(
+                        minutes=previous_minutes
+                    )
                     self._shower_long_announced = self._shower_announced_before
                 else:
-                    self._shower_on_since = now
+                    self._shower_on_since = start_ref
                     self._shower_last_start = self._shower_on_since
                 self._shower_ended_at = None
                 self._begin_shower_tracking(humidity, temperature, now)

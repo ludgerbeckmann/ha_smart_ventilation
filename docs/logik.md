@@ -168,6 +168,18 @@ Entität "‹Raum› Dusche aktiv" (siehe "Was die Integration macht" oben).
 Rein temperatur- oder anders begründete Öffnen-Empfehlungen (siehe oben)
 sind von der Duscherkennung nicht betroffen.
 
+**Anstiegsbeginn und Mindestanstieg (seit 1.39.2):** Der Anstieg wird ab dem
+Tiefpunkt im 10-Minuten-Fenster gerechnet (nicht ab dem ältesten Wert - sinkt
+die Feuchte nach einer ersten Dusche noch, wäre der älteste Wert ein Hochpunkt).
+Die Dusche zählt ab diesem Tiefpunkt, nicht erst ab der Erkennung; Duschdauer,
+Duschdauer-Ansage und "Letzter Start" beziehen sich darauf. Der nötige Anstieg
+hängt vom Ausgangswert ab: `max(8, 0,25 x (100 - Ausgangswert))`, höchstens 20
+Punkte (20 % -> 20 Punkte, 40 % -> 15, 50 % -> 12,5, ab 68 % -> 8). Die Rate
+wird über mindestens 3 Minuten gerechnet. Beginnt innerhalb von 10 Minuten nach
+einem Ende erneut ein Anstieg, gilt er als Fortsetzung derselben Dusche; die
+Pause zählt dabei nicht als Duschzeit. Ein Lauf unter 5 Minuten, für den noch
+keine Ansage kam, wird nicht mitgezählt.
+
 **Eigener Temperatursensor für die Duscherkennung (seit 0.96.0):** Im
 Raum-Formular lässt sich optional ein **Duschtemperatur-Sensor** wählen (z. B.
 direkt in der Dusche oder am Feuchtesensor), falls er empfindlicher reagiert
