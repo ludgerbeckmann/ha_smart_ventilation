@@ -209,6 +209,10 @@
        dieses Profil nicht genutzt wird. Deaktiviert (Standard) gilt
        weiterhin die reine Schwellenwert-Logik des Abschnitts "Heizung".
        Details siehe ["Geräte-Steuerung"](geraete-und-heizung.md) weiter unten
+     - **Hauptbeleuchtung als Auslöser** (nur pro Raum, seit 1.40.0): wählt die
+       Deckenbeleuchtung des Raums automatisch aus dem HA-Bereich (Standard
+       Ja bei Schlaf- und Kinderzimmern), Details siehe
+       ["Geräte-Steuerung"](geraete-und-heizung.md).
      - **Dynamischer Auslöser** (nur pro Raum, eine oder mehrere Entitäten):
        Licht-, Schalter-, Binärsensor-, input_boolean-, Person- oder
        Geräte-Tracker-Entitäten (eine aktive genügt; mit **Alle Auslöser

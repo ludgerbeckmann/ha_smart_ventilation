@@ -84,6 +84,18 @@ from .const import (
     CONF_HEATING_PRESET_STANDBY,
     CONF_HEATING_SCHEDULE_ENABLED,
     CONF_HEATING_TRIGGER_ENTITY,
+    CONF_HEATING_AUTO_LIGHT,
+    HEATING_AUTO_LIGHT_ROOM_TYPES,
+    HEATING_AUTO_LIGHT_ON_DELAY_MINUTES,
+    HEATING_AUTO_LIGHT_HOLD_MINUTES,
+    HEATING_AUTO_LIGHT_ON_DELAY_MINUTES_FLOOR,
+    HEATING_AUTO_LIGHT_HOLD_MINUTES_FLOOR,
+    CONF_HEATING_AUTO_LIGHT,
+    HEATING_AUTO_LIGHT_ROOM_TYPES,
+    HEATING_AUTO_LIGHT_ON_DELAY_MINUTES,
+    HEATING_AUTO_LIGHT_HOLD_MINUTES,
+    HEATING_AUTO_LIGHT_ON_DELAY_MINUTES_FLOOR,
+    HEATING_AUTO_LIGHT_HOLD_MINUTES_FLOOR,
     CONF_HEATING_TRIGGER_REQUIRE_ALL,
     CONF_USAGE_ENTITIES,
     CONF_ROOM_TYPE,
@@ -489,6 +501,7 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         self._trigger_last_active: datetime | None = None
         self._trigger_engaged = False
         self._trigger_timer = None
+        self._auto_light_cache: tuple[datetime, str | None] | None = None
 
         # Rein informativer Ein-/Ausschalt-Grund für die Dashboard-Karte
         # (neue Geräte-Tabelle, siehe README) - live bei jeder Neubewertung
@@ -2887,14 +2900,90 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         state = self.hass.states.get(light_entity)
         return state is not None and state.state == "off"
 
+    def _auto_light_enabled(self) -> bool:
+        """Hauptbeleuchtung als automatischer Auslöser (Lektion 220): Raum-
+        Schalter, sonst Standard des Raumtyps (Schlaf-/Kinderzimmer)."""
+        value = self._config.get(CONF_HEATING_AUTO_LIGHT)
+        if value is not None and value != "":
+            return bool(value)
+        return self._config.get(CONF_ROOM_TYPE) in HEATING_AUTO_LIGHT_ROOM_TYPES
+
+    def _auto_light_entity_id(self) -> str | None:
+        """Hauptbeleuchtung des Raums aus dem HA-Bereich (direkt oder über das
+        Gerät): ein `light` mit "Decken" im Namen (bei mehreren die Gruppe
+        "Beleuchtung"), sonst die Gruppe "Beleuchtung", sonst die einzige
+        Lampe. Nachttisch-, LED-, Status-, Ring- und Spiegellampen zählen
+        nicht. Das Ergebnis wird 10 Minuten gemerkt."""
+        now = dt_util.utcnow()
+        if self._auto_light_cache and now - self._auto_light_cache[0] < timedelta(
+            minutes=10
+        ):
+            return self._auto_light_cache[1]
+        result = None
+        area_id = self._config.get("area_id")
+        if area_id:
+            try:
+                registry = er.async_get(self.hass)
+                entries = list(er.async_entries_for_area(registry, area_id))
+                for device in dr.async_entries_for_area(
+                    dr.async_get(self.hass), area_id
+                ):
+                    entries.extend(
+                        e
+                        for e in er.async_entries_for_device(registry, device.id)
+                        if e.area_id is None
+                    )
+                skip = (
+                    "nachttisch", "_led", " led", "status", "ring", "screen",
+                    "spiegel", "druckraum", "wled", "garderobe",
+                )
+                candidates = {}
+                for e in entries:
+                    if e.domain != "light" or e.disabled_by:
+                        continue
+                    text = f"{e.entity_id} {e.name or e.original_name or ''}".lower()
+                    if any(word in text for word in skip):
+                        continue
+                    candidates[e.entity_id] = text
+                deckens = sorted(i for i, t in candidates.items() if "decken" in t)
+                groups = sorted(i for i, t in candidates.items() if "beleuchtung" in t)
+                if len(deckens) == 1:
+                    result = deckens[0]
+                elif groups:
+                    result = groups[0]
+                elif deckens:
+                    result = deckens[0]
+                elif len(candidates) == 1:
+                    result = next(iter(candidates))
+            except Exception:  # noqa: BLE001 - nie die Bewertung stören
+                result = None
+        self._auto_light_cache = (now, result)
+        return result
+
+    def _uses_auto_light(self) -> bool:
+        """True, wenn statt eines eigenen Auslösers die Hauptbeleuchtung gilt."""
+        if any(
+            e for e in self._as_list(self._config.get(CONF_HEATING_TRIGGER_ENTITY))
+        ):
+            return False
+        return self._auto_light_enabled() and self._auto_light_entity_id() is not None
+
     def _trigger_entities(self) -> list[str]:
         """Auslöser-Entitäten als Liste (ein alter Einzelwert zählt als
-        Liste mit einem Eintrag)."""
-        return [
+        Liste mit einem Eintrag). Ohne eigenen Auslöser gilt - falls
+        aktiviert - die automatisch gefundene Hauptbeleuchtung."""
+        explicit = [
             e
             for e in self._as_list(self._config.get(CONF_HEATING_TRIGGER_ENTITY))
             if e
         ]
+        if explicit:
+            return explicit
+        if self._auto_light_enabled():
+            light = self._auto_light_entity_id()
+            if light:
+                return [light]
+        return []
 
     def _heating_trigger_engaged(self) -> bool:
         """Dynamischer Auslöser (CONF_HEATING_TRIGGER_ENTITY): True, wenn er
@@ -2917,22 +3006,37 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             raw = all(actives)
         else:
             raw = any(actives)
-        on_delay = timedelta(
-            minutes=float(
-                self._config.get(
-                    CONF_HEATING_TRIGGER_ON_DELAY_MINUTES,
-                    DEFAULT_HEATING_TRIGGER_ON_DELAY_MINUTES,
+        if self._uses_auto_light():
+            # Automatische Hauptbeleuchtung: eigene, feste Zeiten; bei
+            # Fußbodenheizung (träge) deutlich länger.
+            floor = self._config.get(CONF_HEATING_TYPE) == HEATING_TYPE_FLOOR
+            on_delay = timedelta(
+                minutes=HEATING_AUTO_LIGHT_ON_DELAY_MINUTES_FLOOR
+                if floor
+                else HEATING_AUTO_LIGHT_ON_DELAY_MINUTES
+            )
+            hold = timedelta(
+                minutes=HEATING_AUTO_LIGHT_HOLD_MINUTES_FLOOR
+                if floor
+                else HEATING_AUTO_LIGHT_HOLD_MINUTES
+            )
+        else:
+            on_delay = timedelta(
+                minutes=float(
+                    self._config.get(
+                        CONF_HEATING_TRIGGER_ON_DELAY_MINUTES,
+                        DEFAULT_HEATING_TRIGGER_ON_DELAY_MINUTES,
+                    )
                 )
             )
-        )
-        hold = timedelta(
-            minutes=float(
-                self._config.get(
-                    CONF_HEATING_TRIGGER_HOLD_MINUTES,
-                    DEFAULT_HEATING_TRIGGER_HOLD_MINUTES,
+            hold = timedelta(
+                minutes=float(
+                    self._config.get(
+                        CONF_HEATING_TRIGGER_HOLD_MINUTES,
+                        DEFAULT_HEATING_TRIGGER_HOLD_MINUTES,
+                    )
                 )
             )
-        )
         wait = None
         if raw:
             if self._trigger_active_since is None:
