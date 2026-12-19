@@ -134,6 +134,20 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
   weiterhin aus Comfort ein Standby. Nach einem Neustart beginnt die
   Einschalt-Verzögerung neu. `heizung_grund` zeigt "Auslöser aktiv: Comfort".
 
+  **Hauptbeleuchtung als automatischer Auslöser (ab 1.40.0):** Mit der
+  Raum-Option **Hauptbeleuchtung als Auslöser** (leer = Standard des
+  Raumtyps: Ja bei Schlaf- und Kinderzimmern, sonst Nein) wählt die
+  Integration die Hauptbeleuchtung des Raums selbst aus dem HA-Bereich: ein
+  `light` mit "Decken" im Namen (bei mehreren die Gruppe "Beleuchtung"),
+  sonst die Gruppe "Beleuchtung", sonst die einzige Lampe. Nachttisch-,
+  LED-, Status-, Ring- und Spiegellampen zählen nicht; ohne eindeutigen
+  Treffer passiert nichts. Licht an = Comfort nach **5 Minuten**
+  (Fußbodenheizung **20**), nach dem Ausschalten noch **30 Minuten**
+  (Fußbodenheizung **120**), danach gilt wieder der Zeitplan. Die Zeiten sind
+  fest eingebaut. Ein eigener "Dynamischer Auslöser" im Raum hat immer
+  Vorrang (dann gelten dessen Einstellungen); die Rangfolge der Pausen bleibt
+  gleich.
+
   Die Heizung setzt voraus, dass die gewählte `climate`-Entität bereits im
   gewünschten Heiz-Betriebsmodus steht (z. B. "Heizen"/"Auto") - diese
   Integration ändert nur den Sollwert, nicht den Betriebsmodus selbst.
@@ -248,7 +262,7 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
   weitere Typen die Einstellungen erneut öffnen. Spätere Änderungen der
   Richtwerte in einem Update lassen Ihre gespeicherten Anpassungen unberührt.
 
-- **Nutzungserkennung (lernende Heizzeiten, ab 1.13.0):** Im Abschnitt
+- **Nutzungserkennung (lernende Heizzeiten, ab 1.13.0; seit 1.40.0 standardmäßig nur beobachtend, die Heizung folgt echten Signalen wie der Hauptbeleuchtung):** Im Abschnitt
   "Heizungs-Zeitplan" eines Raums wählen Sie unter **"Nutzungs-Signale"** (nur Signale mit festem Rhythmus, nicht kurzfristige wie einen Homeoffice-Schalter) ein
   oder mehrere Lichter (später auch Präsenzsensoren). Die Integration lernt
   daraus, in welchen Stunden der Raum an **Werktagen** und am **Wochenende**
@@ -274,7 +288,7 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
     Sollwert geändert hat - eine andere Automation zählt genauso. Rückwirkend
     lernt nur das Licht (Recorder), Handeingriffe zählen ab 1.16.0; nach
     einem Neustart endet das Veto der laufenden Übersteuerung.
-  - **"Gelernte Zeiten verwenden" = Ja (Standard seit 1.16.0, global und pro
+  - **"Gelernte Zeiten verwenden" = Ja (seit 1.40.0 standardmäßig **aus**, global und pro
     Raum überschreibbar):** In typischerweise genutzten Stunden gilt Comfort,
     sonst Standby. Das ersetzt den Zeitplan, sobald genug gelernt wurde
     (**Mindest-Lernzeit**, Standard 14 Tage, und mindestens 2 Vergleichstage

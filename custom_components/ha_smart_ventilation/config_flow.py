@@ -108,7 +108,8 @@ from .const import (
     CONF_HEATING_SCHEDULE_ENABLED,
     CONF_ROOM_TYPE,
     CONF_ROOM_TYPE_PROFILES,
-    CONF_USAGE_LEARNING_DEFAULT_MIGRATED,
+    CONF_USAGE_LEARNING_OFF_MIGRATED,
+    CONF_HEATING_AUTO_LIGHT,
     CONF_ROOM_TYPE_EDIT,
     ROOM_TYPE_NONE,
     ROOM_TYPE_FALLBACK,
@@ -863,6 +864,7 @@ def _flatten_step_data(data: dict) -> dict:
         CONF_HEATING_SCHEDULE_ENABLED,
         CONF_USAGE_LEARNING_ENABLED,
         CONF_HEATING_FREE_DAY_ENABLED,
+        CONF_HEATING_AUTO_LIGHT,
         CONF_TTS_QUIET_HOURS_ENABLED,
     ):
         value = flat.get(tri_state_key)
@@ -1086,6 +1088,12 @@ def _build_room_schema(
         defaults,
         yes_label="Ja – Zeitfenster erzwingen den Sollwert",
         no_label="Nein – reine Schwellenwert-Logik",
+    )
+    heating_auto_light_marker, heating_auto_light_sel = _tri_state_bool_selector(
+        CONF_HEATING_AUTO_LIGHT,
+        defaults,
+        yes_label="Ja – Hauptbeleuchtung als Auslöser",
+        no_label="Nein – nicht verwenden",
     )
     heating_free_day_marker, heating_free_day_sel = _tri_state_bool_selector(
         CONF_HEATING_FREE_DAY_ENABLED,
@@ -1540,6 +1548,7 @@ def _build_room_schema(
         vol.Schema(
             {
                 heating_schedule_marker: heating_schedule_sel,
+                heating_auto_light_marker: heating_auto_light_sel,
                 _entity_marker(
                     CONF_HEATING_TRIGGER_ENTITY, defaults, required=False, multiple=True
                 ): selector.EntitySelector(
@@ -2581,8 +2590,8 @@ class SmartVentilationOptionsFlow(config_entries.OptionsFlow):
                 flat[CONF_ROOM_TYPE_PROFILES] = current[CONF_ROOM_TYPE_PROFILES]
             # Dito der Migrations-Marker (sonst würde ein bewusst gesetztes
             # "Nein" beim nächsten Start erneut auf "Ja" gehoben).
-            if current.get(CONF_USAGE_LEARNING_DEFAULT_MIGRATED):
-                flat[CONF_USAGE_LEARNING_DEFAULT_MIGRATED] = True
+            if current.get(CONF_USAGE_LEARNING_OFF_MIGRATED):
+                flat[CONF_USAGE_LEARNING_OFF_MIGRATED] = True
             if current.get(CONF_ROOM_TYPE_THRESHOLDS_MIGRATED):
                 flat[CONF_ROOM_TYPE_THRESHOLDS_MIGRATED] = True
             # Name/Titel bleibt unverändert - im Formular nicht editierbar

@@ -337,6 +337,15 @@ HEATING_PREHEAT_AUTO_MAX_MINUTES = {
 }
 DEFAULT_HEATING_PREHEAT_AUTO = True
 DEFAULT_HEATING_TRIGGER_PROFILE = "comfort"
+# Hauptbeleuchtung des Raums (aus dem HA-Bereich) als automatischer Auslöser
+# (1.40.0, Lektion 220). Raum-Schalter (Ja/Nein); leer = Standard des
+# Raumtyps. Greift nur, wenn im Raum kein eigener Auslöser gewählt ist.
+CONF_HEATING_AUTO_LIGHT = "heating_auto_light"
+HEATING_AUTO_LIGHT_ROOM_TYPES = ("bedroom", "kids")
+HEATING_AUTO_LIGHT_ON_DELAY_MINUTES = 5
+HEATING_AUTO_LIGHT_HOLD_MINUTES = 30
+HEATING_AUTO_LIGHT_ON_DELAY_MINUTES_FLOOR = 20
+HEATING_AUTO_LIGHT_HOLD_MINUTES_FLOOR = 120
 DEFAULT_HEATING_TRIGGER_ON_DELAY_MINUTES = 5
 DEFAULT_HEATING_TRIGGER_HOLD_MINUTES = 15
 CONF_HEATING_SCHEDULE_ENABLED = "heating_schedule_enabled"
@@ -351,12 +360,12 @@ CONF_USAGE_ENTITIES = "usage_entities"
 CONF_USAGE_LEARNING_ENABLED = "usage_learning_enabled"
 CONF_USAGE_THRESHOLD_PERCENT = "usage_threshold_percent"
 CONF_USAGE_MIN_DAYS = "usage_min_days"
-DEFAULT_USAGE_LEARNING_ENABLED = True
-# Marker im globalen Eintrag: der Standard "Gelernte Zeiten verwenden" wurde
-# mit 1.16.0 von Nein auf Ja gestellt; bereits gespeicherte Nein-Werte
-# (das Formular speichert den Standard immer mit) werden einmalig auf Ja
-# gehoben (_migrate_usage_learning_default in __init__.py).
-CONF_USAGE_LEARNING_DEFAULT_MIGRATED = "usage_learning_default_migrated"
+DEFAULT_USAGE_LEARNING_ENABLED = False
+# Seit 1.40.0 ist das statistische Lernen standardmäßig AUS (zu willkürlich,
+# Lektion 220); ein früher gespeichertes Ja wird einmalig auf Nein gesetzt
+# (_migrate_usage_learning_default in __init__.py), danach gilt die Wahl des
+# Nutzers.
+CONF_USAGE_LEARNING_OFF_MIGRATED = "usage_learning_off_migrated"
 DEFAULT_USAGE_THRESHOLD_PERCENT = 40
 DEFAULT_USAGE_MIN_DAYS = 14
 USAGE_DOMAINS = ["light", "switch", "binary_sensor", "input_boolean"]

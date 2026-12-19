@@ -32,7 +32,7 @@ from .const import (
     CONF_ROOM_TYPE_THRESHOLDS_MIGRATED,
     CONF_TEMP_THRESHOLD_CLOSE,
     CONF_TEMP_THRESHOLD_OPEN,
-    CONF_USAGE_LEARNING_DEFAULT_MIGRATED,
+    CONF_USAGE_LEARNING_OFF_MIGRATED,
     CONF_USAGE_LEARNING_ENABLED,
     DASHBOARD_SIGNAL,
     DEFAULT_CO2_THRESHOLD_CLOSE,
@@ -153,19 +153,20 @@ def _purge_unused_room_setpoints(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
 
 def _migrate_usage_learning_default(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Hebt "Gelernte Zeiten verwenden" im globalen Eintrag einmalig auf Ja
-    (neuer Standard seit 1.16.0, CLAUDE.md Lektion 137). Das globale
-    Formular speichert den früheren Standard Nein immer mit ab, ein bloß
-    geänderter DEFAULT_*-Wert erreicht bestehende Einträge also nicht
-    (Lektion 10). Der Marker verhindert, dass ein danach bewusst gesetztes
-    Nein erneut überschrieben wird."""
+    """Setzt "Gelernte Zeiten verwenden" im globalen Eintrag einmalig auf
+    Nein (neuer Standard seit 1.40.0, CLAUDE.md Lektion 220: das statistische
+    Lernen war zu willkürlich, echte Signale wie die Hauptbeleuchtung haben
+    Vorrang). Das globale Formular speichert den früheren Standard Ja immer
+    mit ab, ein bloß geänderter DEFAULT_*-Wert erreicht bestehende Einträge
+    also nicht (Lektion 10). Der Marker verhindert, dass ein danach bewusst
+    gesetztes Ja erneut überschrieben wird."""
     if not entry.data.get(CONF_IS_GLOBAL):
         return
-    if entry.data.get(CONF_USAGE_LEARNING_DEFAULT_MIGRATED):
+    if entry.data.get(CONF_USAGE_LEARNING_OFF_MIGRATED):
         return
     new_data = dict(entry.data)
-    new_data[CONF_USAGE_LEARNING_ENABLED] = True
-    new_data[CONF_USAGE_LEARNING_DEFAULT_MIGRATED] = True
+    new_data[CONF_USAGE_LEARNING_ENABLED] = False
+    new_data[CONF_USAGE_LEARNING_OFF_MIGRATED] = True
     hass.config_entries.async_update_entry(entry, data=new_data)
 
 
