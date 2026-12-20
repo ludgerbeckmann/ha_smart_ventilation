@@ -272,6 +272,8 @@ from .const import (
     SHOWER_END_TEMP_DROP,
     SHOWER_HUMIDITY_SATURATED,
     SHOWER_MAX_RISE_POINTS,
+    SHOWER_PLATEAU_TOLERANCE,
+    SHOWER_MAX_BACKDATE_MINUTES,
     SHOWER_MERGE_MIN_RUN_MINUTES,
     SHOWER_MERGE_MINUTES,
     SHOWER_MIN_HISTORY_MINUTES,
@@ -1955,7 +1957,20 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             # Zu kleiner Gesamtanstieg - normales Sensorrauschen/Schwankung,
             # auch wenn die Rate über kurze Zeit rechnerisch hoch wirkt.
             return False
-        self._shower_rise_start = low_time
+        # Beginn = Ende der flachen Phase am Tiefpunkt, nicht der Tiefpunkt
+        # selbst: lag die Feuchte lange flach (Lektion 221), würde sonst die
+        # ganze flache Phase als Duschzeit zählen. Letzter Wert ab dem
+        # Tiefpunkt, der noch höchstens SHOWER_PLATEAU_TOLERANCE darüber liegt;
+        # höchstens SHOWER_MAX_BACKDATE_MINUTES vor der Erkennung.
+        onset_time = low_time
+        for t, v in self._humidity_samples:
+            if t < low_time:
+                continue
+            if v > low_value + SHOWER_PLATEAU_TOLERANCE:
+                break
+            onset_time = t
+        earliest = now - timedelta(minutes=SHOWER_MAX_BACKDATE_MINUTES)
+        self._shower_rise_start = max(onset_time, earliest)
         threshold = self._effective(
             CONF_SHOWER_RISE_THRESHOLD, DEFAULT_SHOWER_RISE_THRESHOLD
         )
