@@ -171,7 +171,9 @@ sind von der Duscherkennung nicht betroffen.
 **Anstiegsbeginn und Mindestanstieg (seit 1.39.2):** Der Anstieg wird ab dem
 Tiefpunkt im 10-Minuten-Fenster gerechnet (nicht ab dem ältesten Wert - sinkt
 die Feuchte nach einer ersten Dusche noch, wäre der älteste Wert ein Hochpunkt).
-Die Dusche zählt ab diesem Tiefpunkt, nicht erst ab der Erkennung; Duschdauer,
+Die Dusche zählt ab dem Ende der flachen Phase am Tiefpunkt (Werte höchstens
+2 Punkte darüber, seit 1.40.1; höchstens 4 Minuten vor der Erkennung), nicht erst
+ab der Erkennung und nicht ab dem Beginn einer langen flachen Phase; Duschdauer,
 Duschdauer-Ansage und "Letzter Start" beziehen sich darauf. Der nötige Anstieg
 hängt vom Ausgangswert ab: `max(8, 0,25 x (100 - Ausgangswert))`, höchstens 20
 Punkte (20 % -> 20 Punkte, 40 % -> 15, 50 % -> 12,5, ab 68 % -> 8). Die Rate

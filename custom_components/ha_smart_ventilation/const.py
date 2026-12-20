@@ -718,6 +718,11 @@ SHOWER_MAX_RISE_POINTS = 20.0
 # Ein kurzer, nie angesagter Lauf unter dieser Dauer wird beim Zusammenfassen
 # (SHOWER_MERGE_MINUTES) nicht mitgezählt.
 SHOWER_MERGE_MIN_RUN_MINUTES = 5.0
+# Beginn der Dusche = Einsetzen des Anstiegs (Lektion 221):
+# Ende der flachen Phase am Tiefpunkt (Werte höchstens so viele Punkte darüber),
+# höchstens so viele Minuten vor der Erkennung.
+SHOWER_PLATEAU_TOLERANCE = 2.0
+SHOWER_MAX_BACKDATE_MINUTES = 4.0
 
 # Ende der Dusche (siehe SmartVentilationBinarySensor._shower_end_reason()):
 # Das 10-Minuten-Fenster der Anstiegs-Rate allein erkennt das Ende erst, wenn
