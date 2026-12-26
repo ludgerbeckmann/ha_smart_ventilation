@@ -3656,6 +3656,17 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             and self._absolute_humidity(outdoor_temp, outdoor_humidity)
             < self._absolute_humidity(indoor_temp, humidity)
         )
+        # Außenluft bei offenem Fenster BESTÄTIGT nicht trockener: Sensor
+        # konfiguriert UND alle nötigen Werte vorhanden UND nicht trockener.
+        # Fehlt ein Wert (Sensorausfall), bleibt das False (Lektion 207/222).
+        outdoor_humidity_confirmed_unfavourable = (
+            outdoor_humidity_entity is not None
+            and outdoor_humidity is not None
+            and humidity is not None
+            and indoor_temp is not None
+            and outdoor_temp is not None
+            and not outdoor_drier_enough
+        )
         # --- Luftentfeuchter pausieren, solange das Fenster offen ist UND
         # die Außenluft dabei nicht hilft (nicht absolut trockener als
         # drinnen) - sonst arbeitet er nur gegen ständig nachströmende
@@ -3663,8 +3674,9 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         # outdoor_drier_enough-Flag wie die Fenster-Öffnen-Empfehlung (keine
         # doppelte Vergleichslogik): ohne Außen-Luftfeuchtigkeitssensor
         # bleibt es wie bisher permissiv (nie pausiert), mit Sensor pausiert
-        # es sowohl bei bestätigt feuchterer Außenluft als auch - konservativ
-        # - bei fehlenden Werten. Ist das Fenster geschlossen, hat diese
+        # es NUR bei bestätigt feuchterer Außenluft - bei fehlenden Werten
+        # (Sensorausfall) läuft der Luftentfeuchter weiter (Lektion 222).
+        # Ist das Fenster geschlossen, hat diese
         # Bedingung keine Wirkung - der Luftentfeuchter läuft dann weiterhin
         # rein nach den Innen-Luftfeuchtigkeits-Schwellen.
         #
@@ -3680,7 +3692,7 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         power_entity_configured = bool(self._effective(CONF_POWER_ENTITY, None))
         dehumidifier_pause_open_window = (
             self._is_window_confirmed_open()
-            and not outdoor_drier_enough
+            and outdoor_humidity_confirmed_unfavourable
             and not (power_entity_configured and self._check_power_ok())
         )
         # --- Heizung: drei feste Sollwerte (Comfort/Standby/Nacht) statt
@@ -4341,16 +4353,8 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         await self._check_tank_full()
         # Der Fenster-Gerät-Konflikt wird nur bei BESTÄTIGT ungünstiger
         # Außenluft gemeldet: fehlt ein Wert (Sensor ausgefallen/unbekannt),
-        # bleibt die Meldung still - anders als das konservative Pausieren
-        # des Geräts (Lektion 207).
-        outdoor_humidity_confirmed_unfavourable = (
-            outdoor_humidity_entity is not None
-            and outdoor_humidity is not None
-            and humidity is not None
-            and indoor_temp is not None
-            and outdoor_temp is not None
-            and not outdoor_drier_enough
-        )
+        # bleibt die Meldung still (Lektion 207); seit 1.40.2 gilt dasselbe
+        # für das Pausieren des Luftentfeuchters (Lektion 222).
         outdoor_temp_confirmed_unfavourable = (
             outdoor_entity is not None
             and outdoor_temp is not None
