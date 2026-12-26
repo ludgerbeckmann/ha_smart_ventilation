@@ -17,9 +17,12 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
   nachströmende feuchte Luft anarbeiten und dabei Energie verschwenden. Ist
   die Außenluft dagegen absolut trockener, läuft er bei offenem Fenster
   unverändert weiter, da das Lüften die Entfeuchtung zusätzlich
-  unterstützt. Ohne konfigurierten Fensterkontakt-Sensor oder ohne
-  Außen-Luftfeuchtigkeitssensor entfällt diese Ausnahme komplett (wie
-  bisher rein nach den Innen-Schwellen). Ist ein Leistungssensor
+  unterstützt. Pausiert wird nur bei **bestätigt** feuchterer Außenluft:
+  Liefert der Außen-Luftfeuchtigkeitssensor gerade keinen Wert (ausgefallen,
+  "nicht verfügbar"), läuft der Luftentfeuchter bei offenem Fenster weiter
+  (ab 1.40.2; vorher pausierte er dann vorsorglich). Ohne konfigurierten
+  Fensterkontakt-Sensor oder ohne Außen-Luftfeuchtigkeitssensor entfällt
+  diese Ausnahme komplett (wie bisher rein nach den Innen-Schwellen). Ist ein Leistungssensor
   konfiguriert (siehe unten) UND meldet dieser gerade genug
   Einspeiseleistung, entfällt die Pausierung ebenfalls - überschüssige,
   sonst ungenutzte Leistung zu verbrauchen ist kein Verlust, selbst wenn
