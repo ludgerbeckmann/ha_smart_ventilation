@@ -225,6 +225,8 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
 
   Comfort und Standby richten sich nach dem Tag selbst (Samstag/Sonntag = Wochenende). Die **Nacht** richtet sich seit 1.35.19 nach dem **Folgetag**: Die Wochenende-Zeit gilt am Freitag- und Samstagabend (vor einem freien Tag), die Werktag-Zeit von Sonntag bis Donnerstag.
 
+  **Übersicht im Formular (seit 1.42.0):** In den globalen Einstellungen zeigt der Abschnitt "Raumtypen" die wirksamen Heiz-Presets je Raumtyp, einschließlich eigener Anpassungen.
+
   **Wochenenden und Feiertage (seit 1.41.0):** An diesen Tagen wird nicht vorgeheizt. Feiertage kennt der Zeitplan nur über den global hinterlegten **Werktag-Sensor für den Zeitplan** (z. B. ein Workday-Sensor): Meldet er "aus", gelten für Comfort und Standby die Wochenendzeiten.
 
   | Raumtyp | Comfort / Standby / Nacht | Startzeiten Werktag / Wochenende |

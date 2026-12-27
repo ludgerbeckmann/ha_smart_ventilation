@@ -702,7 +702,7 @@
               "room_type_edit": "Raumtyp bearbeiten"
             },
             "data_description": {
-              "room_type_edit": "Öffnet nach dem Speichern ein Formular mit den Werten des gewählten Raumtyps. \"Keinen\" ändert nichts."
+              "room_type_edit": "Öffnet nach dem Speichern ein Formular mit den Werten des gewählten Raumtyps. \"Keinen\" ändert nichts.\n\nAktuelle Heiz-Presets je Raumtyp (Uhrzeit = Start; Eco am Wochenende gilt Freitag- und Samstagabend):\n\n{room_type_overview}"
             }
           }
         }

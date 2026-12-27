@@ -705,6 +705,61 @@ def _fmt_number(value) -> str:
     return str(int(num)) if num.is_integer() else str(num)
 
 
+def _room_type_overview(data: dict) -> str:
+    """Übersicht der wirksamen Heiz-Presets je Raumtyp (Richtwerte plus
+    Anpassungen) als Markdown-Liste für das globale Formular. Im
+    Preset-System gibt der Raumregler die Temperaturen vor, dann nur Zeiten."""
+    profiles = data.get(CONF_ROOM_TYPE_PROFILES) or {}
+    preset = (
+        data.get(CONF_HEATING_SYSTEM, DEFAULT_HEATING_SYSTEM)
+        == HEATING_SYSTEM_PRESET
+    )
+
+    def value(room_type, key):
+        return room_type_value(profiles, room_type, key)[1]
+
+    days = (
+        (
+            "Mo–Fr",
+            CONF_HEATING_COMFORT_START_WEEKDAY,
+            CONF_HEATING_STANDBY_START_WEEKDAY,
+            CONF_HEATING_NIGHT_START_WEEKDAY,
+        ),
+        (
+            "Wochenende/Feiertag",
+            CONF_HEATING_COMFORT_START_WEEKEND,
+            CONF_HEATING_STANDBY_START_WEEKEND,
+            CONF_HEATING_NIGHT_START_WEEKEND,
+        ),
+    )
+    lines = []
+    for room_type, label in ROOM_TYPE_LABELS.items():
+        title = f"**{label}**"
+        if not preset:
+            temps = " / ".join(
+                f"{value(room_type, key):g}"
+                for key in (
+                    CONF_HEATING_COMFORT_TEMP,
+                    CONF_HEATING_STANDBY_TEMP,
+                    CONF_HEATING_NIGHT_TEMP,
+                )
+            )
+            title += f" ({temps} °C)"
+        if profiles.get(room_type):
+            title += " (angepasst)"
+        plans = []
+        for day, *keys in days:
+            parts = [
+                f"{name} {str(value(room_type, key))[:5]}"
+                for name, key in zip(("Comfort", "Standby", "Eco"), keys)
+                if value(room_type, key)
+            ]
+            if parts:
+                plans.append(f"{day}: {', '.join(parts)}")
+        lines.append(f"- {title}: {'; '.join(plans) or 'kein Zeitplan'}")
+    return "\n".join(lines)
+
+
 def _room_override_placeholders(hass, room_type: str | None = None) -> dict[str, str]:
     """description_placeholders fürs Raum-Formular: für jedes per
     _override_selector() bzw. _tri_state_bool_selector() überschreibbare
@@ -2623,6 +2678,9 @@ class SmartVentilationOptionsFlow(config_entries.OptionsFlow):
         return self.async_show_form(
             step_id="global",
             data_schema=_build_global_edit_schema(current),
+            description_placeholders={
+                "room_type_overview": _room_type_overview(current)
+            },
         )
 
     async def async_step_room_type(
