@@ -167,6 +167,22 @@ function heatingInfo(a, todayStr) {
 }
 
 // Gelernte Nutzung für den Raum-Dialog: je Tagestyp eine Zeile, Kommas statt "und".
+// Die letzten fünf Modus-Wechsel der Heizung (Attribut heizung_protokoll).
+function switchLog(a) {
+  const log = Array.isArray(a.heizung_protokoll) ? a.heizung_protokoll : [];
+  const names = { comfort: "Komfort", standby: "Standby", night: "Eco", building_protection: "Gebäudeschutz" };
+  const two = (n) => String(n).padStart(2, "0");
+  const rows = log.slice(-5).reverse().map((e) => {
+    const t = new Date(e.zeit);
+    if (isNaN(t)) return "";
+    const day = t.toDateString() === new Date().toDateString() ? "" : `${two(t.getDate())}.${two(t.getMonth() + 1)}. `;
+    const why = e.quelle === "Integration" ? e.grund : e.quelle;
+    const text = `${day}${two(t.getHours())}:${two(t.getMinutes())} ${names[e.von] || e.von} → ${names[e.nach] || e.nach} · ${why || ""}`;
+    return `<div>${esc(text)}</div>`;
+  });
+  return rows.length ? `<div class="plan-log"><div>Umschaltungen:</div>${rows.join("")}</div>` : "";
+}
+
 function learnedBlock(a) {
   if (!has(a, "nutzung_lerntage")) return [];
   const fmt = (v) => esc(String(v).replace(/\s+und\s+/g, ", "));
@@ -501,6 +517,8 @@ function crCompactRoom(c) {
     if (hi.preheat) heatExtras.push(hi.preheat);
     if (hi.prevented) heatExtras.push(hi.prevented);
     if (hi.override) heatExtras.push(hi.override);
+    const switches = switchLog(a);
+    if (switches) heatExtras.push(switches);
     const lines = learnedBlock(a);
     if (learnedReason || lines.length) {
       heatExtras.push(

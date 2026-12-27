@@ -119,7 +119,9 @@ from .const import (
     HEATING_PLAN_MIN_SEGMENT_MINUTES,
     PRESET_DEVIATION_THRESHOLD,
     PRESET_REFERENCE_SETTLE_SECONDS,
+    HEATING_COMMAND_ATTRIBUTION_SECONDS,
     HEATING_PREHEAT_AUTO_MAX_MINUTES,
+    HEATING_SWITCH_LOG_SIZE,
     DEFAULT_HEATING_TRIGGER_PROFILE,
     DEFAULT_HEATING_TRIGGER_ON_DELAY_MINUTES,
     DEFAULT_HEATING_TRIGGER_HOLD_MINUTES,
@@ -512,6 +514,10 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         self._dehumidifier_reason = ""
         self._ac_reason = ""
         self._heating_reason = ""
+        # Protokoll der Modus-Wechsel (heizung_protokoll).
+        self._switch_log: list = []
+        self._switch_last_mode: str | None = None
+        self._heating_command: tuple | None = None
         # Von der Integration gewollter Heizungs-Modus und seit wann er gilt
         # (nicht der Gerätezustand), sowie ein ggf. verhinderter Comfort.
         self._heating_mode_wanted: str | None = None
@@ -1253,6 +1259,7 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                 attrs["heizung_letzte_laufzeit"] = self._heating_last_runtime_minutes
             attrs["heizung_modus"] = heating_mode_active
             self._log_heating_actual(heating_mode_active)
+            self._track_heating_switch(heating_entity, heating_mode_active)
             if self._track_heating_valve(heating_entity):
                 attrs["heizung_heizdauer_heute"] = int(self._valve_seconds // 60)
                 attrs["heizung_heizdauer_tag"] = self._valve_day.isoformat()
@@ -1273,6 +1280,8 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                     k: round(v, 2) for k, v in self._preset_setpoints.items()
                 }
             attrs["heizung_grund"] = self._heating_reason
+            if self._switch_log:
+                attrs["heizung_protokoll"] = [dict(e) for e in self._switch_log]
             attrs.update(self._usage_attributes())
             day_plan = self._heating_day_plan()
             if day_plan:
@@ -1381,6 +1390,13 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                 "building_protection",
             ):
                 self._heating_state = attrs["heizung_modus"]
+            switches = attrs.get("heizung_protokoll")
+            if isinstance(switches, list):
+                self._switch_log = [dict(e) for e in switches if isinstance(e, dict)][
+                    -HEATING_SWITCH_LOG_SIZE:
+                ]
+            if attrs.get("heizung_modus"):
+                self._switch_last_mode = attrs["heizung_modus"]
             log = attrs.get("heizung_tagesverlauf")
             if (
                 isinstance(log, list)
@@ -2420,6 +2436,9 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         if self._is_free_day(dt_util.now().date()):
             # Wochenende/Feiertag: kein Vorheizen (seit 1.41.0).
             return 0
+        if self._light_controlled():
+            # Komfort erst mit der Beleuchtung (seit 1.43.0).
+            return 0
         cap = HEATING_PREHEAT_AUTO_MAX_MINUTES[htype]
         if self._config.get(CONF_HEATING_PREHEAT_AUTO, DEFAULT_HEATING_PREHEAT_AUTO):
             comfort = self._heating_comfort_setpoint()
@@ -2561,6 +2580,64 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             return
         self._heating_log.append([minute, mode_str])
 
+    def _track_heating_switch(self, entity_id: str, mode: str | None) -> None:
+        """Protokolliert jeden Wechsel des live gemeldeten Heizmodus mit
+        Quelle und Grund (idempotent, beim Lesen der Attribute aufgerufen
+        wie _log_heating_actual) und schreibt ihn in die Aktivität von Home
+        Assistant. Unbekannte Modi (None) werden übergangen."""
+        if not mode or mode == self._switch_last_mode:
+            return
+        previous = self._switch_last_mode
+        self._switch_last_mode = mode
+        if previous is None:
+            return
+        now = dt_util.utcnow()
+        command = self._heating_command
+        if (
+            command is not None
+            and command[0] == mode
+            and (now - command[1]).total_seconds()
+            <= HEATING_COMMAND_ATTRIBUTION_SECONDS
+        ):
+            source, reason = "Integration", command[2]
+            self._heating_command = None
+        else:
+            state = self.hass.states.get(entity_id)
+            context = getattr(state, "context", None)
+            if getattr(context, "user_id", None):
+                source = "App/Dashboard"
+            elif getattr(context, "parent_id", None):
+                source = "Automation/Skript"
+            else:
+                source = "Gerät (Thermostat/KNX)"
+            reason = "von außen geändert"
+        entry = {
+            "zeit": now.isoformat(timespec="seconds"),
+            "von": previous,
+            "nach": mode,
+            "quelle": source,
+            "grund": reason,
+        }
+        self._switch_log = (self._switch_log + [entry])[-HEATING_SWITCH_LOG_SIZE:]
+        labels = {
+            "comfort": "Comfort",
+            "standby": "Standby",
+            "night": "Eco",
+            "building_protection": "Gebäudeschutz",
+        }
+        self.hass.bus.async_fire(
+            "logbook_entry",
+            {
+                "name": f"{self._config[CONF_ROOM_NAME]} Heizung",
+                "message": (
+                    f"{labels.get(previous, previous)} → {labels.get(mode, mode)}"
+                    f" ({source}: {reason})"
+                ),
+                "entity_id": self.entity_id,
+                "domain": DOMAIN,
+            },
+        )
+
     def _heating_day_plan(self) -> list | None:
         """Plan der Heizungs-Modi für den ganzen heutigen Tag als Liste von
         [Startminute, Modus] (Modus "comfort"/"standby"/"night", "" = kein
@@ -2584,7 +2661,9 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         summer = self._is_summer_mode_active()
         blocked = self._is_heating_comfort_blocked_by_sensor()
         lead = self._preheat_lead if self._heating_type() is not None else 0
+        light = self._light_controlled()
         key = (
+            light,
             now.date(),
             now.hour * 60 + now.minute // 5 * 5,
             sched_on,
@@ -2604,6 +2683,19 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             if summer:
                 return "standby"
             at = midnight + timedelta(minutes=minute)
+            window = self._comfort_window_open(at)
+            if light:
+                # Komfort im Zeitraum ist möglich, nicht sicher (Beleuchtung).
+                if not window:
+                    return "night"
+                return "standby" if blocked else "comfort"
+            if window is False:
+                ahead_open = lead > 0 and self._comfort_window_open(
+                    at + timedelta(minutes=lead)
+                )
+                if not ahead_open:
+                    return "night"
+                return "standby" if blocked else "comfort"
             scheduled = self._get_scheduled_heating_mode(at) if sched_on else None
             mode = None
             if learn_on and not (sched_on and scheduled == "night"):
@@ -3006,6 +3098,55 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         ):
             return False
         return self._auto_light_enabled() and self._auto_light_entity_id() is not None
+
+    def _comfort_window_open(self, at: datetime | None = None) -> bool | None:
+        """Liegt `at` im Komfort-Zeitraum (ab der Komfort-Startzeit bis zur
+        Nacht-Startzeit des Tages)? None, wenn der Heizungs-Zeitplan aus ist
+        oder keine Komfort-Startzeit gesetzt ist - dann gibt es keinen
+        Zeitraum. Außerhalb gilt immer Eco (seit 1.43.0)."""
+        if not self._effective(CONF_HEATING_SCHEDULE_ENABLED, False):
+            return None
+        now = at or dt_util.now()
+        starts = {
+            mode: start
+            for start, _order, mode in self._scheduled_profile_starts(
+                now.weekday(), self._is_free_day(now.date())
+            )
+        }
+        comfort = starts.get("comfort")
+        if comfort is None:
+            return None
+        night = starts.get("night")
+        current = now.time()
+        if night is None:
+            return current >= comfort
+        if night > comfort:
+            return comfort <= current < night
+        # Nacht-Start nach Mitternacht.
+        return current >= comfort or current < night
+
+    def _light_controlled(self) -> bool:
+        """Raum, in dem Beleuchtung bzw. Auslöser über Komfort/Standby
+        entscheidet: Auslöser (eigener oder automatische Hauptbeleuchtung)
+        mit Profil Comfort und ein Komfort-Zeitraum."""
+        return (
+            bool(self._get_heating_entity_id())
+            and self._config.get(
+                CONF_HEATING_TRIGGER_PROFILE, DEFAULT_HEATING_TRIGGER_PROFILE
+            )
+            == "comfort"
+            and bool(self._trigger_entities())
+            and self._comfort_window_open() is not None
+        )
+
+    def _trigger_names(self) -> str:
+        """Namen der gerade aktiven Auslöser (für Grund und Protokoll)."""
+        names = []
+        for entity_id in self._trigger_entities():
+            state = self.hass.states.get(entity_id)
+            if state is not None and state.state in ("on", "home"):
+                names.append(state.attributes.get("friendly_name") or entity_id)
+        return ", ".join(names)
 
     def _trigger_entities(self) -> list[str]:
         """Auslöser-Entitäten als Liste (ein alter Einzelwert zählt als
@@ -3850,10 +3991,27 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         # "Gebäudeschutz" (Preset, kein eigener Zahlen-Sollwert) ersetzt
         # Standby bewusst NUR beim Pausier-Grund "Fenster offen" - bei
         # aktivem Sommerbetrieb bleibt es bei Standby (Nutzerentscheidung).
+        heating_window = self._comfort_window_open()
+        heating_light_controlled = self._light_controlled()
         if window_confirmed_open:
             heating_target_mode = "building_protection"
         elif heating_summer_mode_active:
             heating_target_mode = "standby"
+        elif heating_light_controlled:
+            if not heating_window:
+                heating_target_mode = "night"
+            elif heating_trigger_engaged:
+                heating_target_mode = "comfort"
+            else:
+                heating_target_mode = "standby"
+        elif heating_window is False:
+            # Außerhalb des Zeitraums Eco; nur das Vorheizen auf den
+            # Komfort-Start darf hineinreichen.
+            heating_target_mode = (
+                "comfort"
+                if self._get_scheduled_heating_mode_with_preheat() == "comfort"
+                else "night"
+            )
         elif heating_trigger_engaged:
             heating_target_mode = heating_trigger_mode
         elif heating_learned_mode is not None:
@@ -3992,6 +4150,20 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                 self._heating_reason = "pausiert: Ferien-/Werktagssensor (kein Comfort)"
             elif heating_summer_mode_active:
                 self._heating_reason = "pausiert: Sommerbetrieb aktiv"
+            elif heating_window is False and heating_target_mode == "night":
+                self._heating_reason = "Außerhalb der Komfortzeit: Eco"
+            elif heating_light_controlled:
+                if heating_trigger_engaged:
+                    names = self._trigger_names()
+                    self._heating_reason = (
+                        f"An: {names} (Comfort)"
+                        if names
+                        else "Licht/Auslöser aus, Nachlauf (Comfort)"
+                    )
+                elif self._trigger_names():
+                    self._heating_reason = "Licht/Auslöser gerade an, Verzögerung (Standby)"
+                else:
+                    self._heating_reason = "Licht/Auslöser aus (Standby)"
             elif heating_trigger_engaged:
                 self._heating_reason = "Auslöser aktiv: " + {
                     "comfort": "Comfort",
@@ -4888,6 +5060,7 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
                 already_confirmed = current_preset is None or current_preset == preset_name
                 if target_mode == self._heating_state and already_confirmed:
                     return
+                self._remember_heating_command(target_mode)
                 await self._set_heating_preset_mode(entity_id, preset_name)
                 self._heating_state = target_mode
                 self._heating_confirmed = False
@@ -4914,9 +5087,15 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         if target_mode == self._heating_state and already_confirmed:
             return
 
+        self._remember_heating_command(target_mode)
         await self._set_heating_temperature(entity_id, temperature)
         self._heating_state = target_mode
         self._heating_confirmed = False
+
+    def _remember_heating_command(self, mode: str) -> None:
+        """Merkt den gesendeten Befehl, damit das Protokoll den folgenden
+        Wechsel der Integration zuordnet."""
+        self._heating_command = (mode, dt_util.utcnow(), self._heating_reason)
 
     def _heating_live_matches(self, entity_id: str, mode: str) -> bool | None:
         """True/False: meldet das Heizungs-Gerät live den Preset bzw.
