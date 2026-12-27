@@ -124,6 +124,22 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
   `heizung_uebersteuert` zeigt den Zustand, `heizung_grund` den Text
   "manuell geändert (bleibt bis zum nächsten Moduswechsel)".
 
+  **Komfort-Zeitraum (ab 1.43.0):** Bei aktivem Zeitplan läuft der Zeitraum
+  von der Comfort-Startzeit bis zur Nacht-Startzeit des Tages. Außerhalb gilt
+  immer Eco ("Nacht"), Auslöser und Gelerntes werden ignoriert. Hat ein Raum
+  eine Beleuchtung bzw. einen Auslöser mit Profil Comfort, entscheidet im
+  Zeitraum dieser: an = Comfort (nach der Einschalt-Verzögerung), aus = nach dem
+  Nachlauf Standby; die Standby-Startzeit spielt dort keine Rolle und es wird
+  nicht vorgeheizt. Räume ohne Auslöser folgen im Zeitraum dem Zeitplan (mit
+  Vorheizen). Ohne Comfort-Startzeit gibt es keinen Zeitraum. Der Heizplan zeigt
+  bei Licht-Räumen den ganzen Zeitraum als "Komfort möglich".
+
+  **Protokoll der Umschaltungen:** Jeder Wechsel des vom Gerät gemeldeten Modus
+  steht mit Uhrzeit, Quelle (Integration mit Grund, App/Dashboard,
+  Automation/Skript, Gerät/KNX - soweit Home Assistant das mitliefert) in der
+  Aktivität von Home Assistant, im Attribut `heizung_protokoll` (letzte 20) und
+  mit den letzten fünf im aufgeklappten Heizplan.
+
   **Dynamischer Auslöser:** Ist für den Raum eine Auslöser-Entität gewählt (z. B.
   das Licht im Homeoffice-Büro oder die Person im Schlafzimmer), gilt das
   gewählte Profil, solange sie "an" bzw. "zuhause" ist - und **ersetzt** dabei
@@ -137,7 +153,7 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
   Fenster offen/Sommerbetrieb, dann manuelle
   Übersteuerung, dann Auslöser, dann Zeitplan/Schwelle; "niemand zuhause" macht
   weiterhin aus Comfort ein Standby. Nach einem Neustart beginnt die
-  Einschalt-Verzögerung neu. `heizung_grund` zeigt "Auslöser aktiv: Comfort".
+  Einschalt-Verzögerung neu. `heizung_grund` zeigt "Auslöser aktiv: Comfort" bzw. bei Licht-Steuerung "An: <Name> (Comfort)" oder "Licht/Auslöser aus (Standby)".
 
   **Hauptbeleuchtung als automatischer Auslöser (ab 1.40.0):** Mit der
   Raum-Option **Hauptbeleuchtung als Auslöser** (leer = Standard des
@@ -234,7 +250,7 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
   | Wohnraum | 21 / 18 / 17 °C | Comfort 06:30 / 09:00, Nacht 22:30 / 23:30 |
   | Schlafzimmer | 19 / 17 / 16 °C | Comfort 06:00 / 09:00, Standby 07:30 / 10:30, Nacht 21:30 / 22:30 |
   | Kinderzimmer | 21 / 18 / 18 °C | Comfort 06:30 / 09:00, Standby 07:30 / -, Nacht 20:30 / 21:00 |
-  | Büro | 21 / 17 / 16 °C | Standby 18:00 / 00:00, Nacht 19:00 / 19:00 (kein Comfort-Profil, Comfort kommt über den Auslöser, z. B. Homeoffice-Schalter) |
+  | Büro | 21 / 17 / 16 °C | Comfort 07:00 / 09:00, Standby 18:00 / 00:00, Nacht 19:00 / 19:00 |
   | Küche | 20 / 17 / 16 °C | Comfort 06:30 / 09:00, Standby 21:30 / 22:30, Nacht 23:00 / 23:00 |
   | Bad | 23 / 18 / 17 °C | Comfort 06:00 / 09:00, Standby 08:00 / 11:00, Nacht 22:00 / 23:00 |
   | Flur | 20 / 17 / 16 °C | Comfort 06:00 / 09:00, Nacht 22:00 / 22:30 (kein Standby) |

@@ -1070,6 +1070,7 @@ ROOM_TYPE_DEFAULTS = {
     ),
     "office": _room_type_profile(
         21, 17, 16, (24, 19, 60, 50, 1000, 800),
+        comfort_wd="07:00:00", comfort_we="09:00:00",
         standby_wd="18:00:00", standby_we="00:00:00",
         night_wd="19:00:00", night_we="19:00:00",
     ),
@@ -1112,3 +1113,9 @@ def room_type_value(profiles, room_type, key):
     custom = (profiles or {}).get(room_type) or {}
     value = custom[key] if key in custom else ROOM_TYPE_DEFAULTS[room_type].get(key)
     return True, (None if value == "" else value)
+
+# Protokoll der Heizmodus-Wechsel: Anzahl Einträge (Attribute dürfen für den
+# Recorder nicht zu groß werden) und wie lange nach einem eigenen Befehl ein
+# passender Wechsel noch der Integration zugeordnet wird.
+HEATING_SWITCH_LOG_SIZE = 20
+HEATING_COMMAND_ATTRIBUTION_SECONDS = 600
