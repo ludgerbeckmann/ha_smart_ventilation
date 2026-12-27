@@ -536,7 +536,8 @@
               "summer_mode_threshold_temp": "Sommermodus-Schwelle (Vorhersage)",
               "heating_free_day_entity": "Ferien-/Werktagssensor",
               "heating_free_day_state": "Comfort erlaubt, wenn Sensor",
-              "heating_free_day_enabled": "Sensor für alle Räume nutzen"
+              "heating_free_day_enabled": "Sensor für alle Räume nutzen",
+              "heating_workday_entity": "Werktag-Sensor für den Zeitplan"
             },
             "data_description": {
               "heating_system": "Sollwert-Thermostat (Standard): Comfort-/Standby-/Nacht-Temperaturen und die Heizschwelle sind einstellbar. Preset-System (z. B. KNX): Der Raumregler gibt Sollwerte und Preset-Namen vor, die Integration schaltet nur die Presets; Temperaturen, Heizschwelle und Preset-Felder werden ausgeblendet (gespeicherte Werte bleiben). Wirkt beim nächsten Öffnen dieses Formulars.",
@@ -552,7 +553,8 @@
               "summer_mode_threshold_temp": "Ab dieser Vorhersage-Temperatur (+/- Toleranz-Marge) wird der Sommer-/Winterbetrieb-Schalter automatisch eingeschaltet (Sommerbetrieb), darunter automatisch wieder ausgeschaltet (Winterbetrieb) - nur wirksam, wenn oben sowohl eine Vorhersage-Quelle als auch der zu steuernde Schalter konfiguriert sind",
               "heating_free_day_entity": "Optional: Binärsensor, input_boolean oder schedule für Ferien oder Werktag. Unbekannt/nicht verfügbar wird ignoriert (die Heizung läuft normal weiter). Gilt nur für Räume, die ihn berücksichtigen.",
               "heating_free_day_state": "Bei welchem Sensorzustand Comfort erlaubt ist (sonst nur Standby): An für einen Ferien-Sensor (Ferien = an), Aus für einen Werktag-Sensor (Werktag = an sperrt Comfort).",
-              "heating_free_day_enabled": "Standard für alle Räume (Aus): ist der Ferien-/Werktagssensor berücksichtigt, heizen Räume nur im Standby statt im Comfort, wenn er Comfort sperrt. Jeder Raum kann das in seinem Abschnitt \"Heizung\" überschreiben."
+              "heating_free_day_enabled": "Standard für alle Räume (Aus): ist der Ferien-/Werktagssensor berücksichtigt, heizen Räume nur im Standby statt im Comfort, wenn er Comfort sperrt. Jeder Raum kann das in seinem Abschnitt \"Heizung\" überschreiben.",
+              "heating_workday_entity": "Optional, z. B. ein Workday-Sensor mit Feiertagen. Meldet er \"aus\", gelten für Comfort und Standby die Wochenendzeiten, und es wird nicht vorgeheizt. Die Nacht richtet sich weiter nach dem Wochentag."
             }
           },
           "heating_schedule": {

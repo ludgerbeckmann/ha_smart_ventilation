@@ -225,15 +225,17 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
 
   Comfort und Standby richten sich nach dem Tag selbst (Samstag/Sonntag = Wochenende). Die **Nacht** richtet sich seit 1.35.19 nach dem **Folgetag**: Die Wochenende-Zeit gilt am Freitag- und Samstagabend (vor einem freien Tag), die Werktag-Zeit von Sonntag bis Donnerstag.
 
+  **Wochenenden und Feiertage (seit 1.41.0):** An diesen Tagen wird nicht vorgeheizt. Feiertage kennt der Zeitplan nur über den global hinterlegten **Werktag-Sensor für den Zeitplan** (z. B. ein Workday-Sensor): Meldet er "aus", gelten für Comfort und Standby die Wochenendzeiten.
+
   | Raumtyp | Comfort / Standby / Nacht | Startzeiten Werktag / Wochenende |
   |---|---|---|
-  | Wohnraum | 21 / 18 / 17 °C | Comfort 06:30 / 08:00, Nacht 22:30 / 23:30 |
-  | Schlafzimmer | 19 / 17 / 16 °C | Comfort 06:00 / 08:00, Standby 07:30 / 09:30, Nacht 21:30 / 22:30 |
-  | Kinderzimmer | 21 / 18 / 18 °C | Comfort 06:30 / 08:00, Standby 07:30 / -, Nacht 20:30 / 21:00 |
+  | Wohnraum | 21 / 18 / 17 °C | Comfort 06:30 / 09:00, Nacht 22:30 / 23:30 |
+  | Schlafzimmer | 19 / 17 / 16 °C | Comfort 06:00 / 09:00, Standby 07:30 / 10:30, Nacht 21:30 / 22:30 |
+  | Kinderzimmer | 21 / 18 / 18 °C | Comfort 06:30 / 09:00, Standby 07:30 / -, Nacht 20:30 / 21:00 |
   | Büro | 21 / 17 / 16 °C | Standby 18:00 / 00:00, Nacht 19:00 / 19:00 (kein Comfort-Profil, Comfort kommt über den Auslöser, z. B. Homeoffice-Schalter) |
-  | Küche | 20 / 17 / 16 °C | Comfort 06:30 / 08:00, Standby 21:30 / 22:30, Nacht 23:00 / 23:00 |
-  | Bad | 23 / 18 / 17 °C | Comfort 06:00 / 08:00, Standby 08:00 / 10:00, Nacht 22:00 / 23:00 |
-  | Flur | 20 / 17 / 16 °C | Comfort 06:00 / 07:30, Nacht 22:00 / 22:30 (kein Standby) |
+  | Küche | 20 / 17 / 16 °C | Comfort 06:30 / 09:00, Standby 21:30 / 22:30, Nacht 23:00 / 23:00 |
+  | Bad | 23 / 18 / 17 °C | Comfort 06:00 / 09:00, Standby 08:00 / 11:00, Nacht 22:00 / 23:00 |
+  | Flur | 20 / 17 / 16 °C | Comfort 06:00 / 09:00, Nacht 22:00 / 22:30 (kein Standby) |
   | Nebenraum | 18 / 16 / 15 °C | keine (kein Zeitplan) |
 
   | Raumtyp | Temperatur öffnen / schließen | Luftfeuchtigkeit öffnen / schließen | CO2 öffnen / schließen |

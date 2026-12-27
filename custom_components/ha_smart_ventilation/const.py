@@ -282,6 +282,10 @@ CONF_HEATING_FREE_DAY_ENABLED = "heating_free_day_enabled"
 DEFAULT_HEATING_FREE_DAY_STATE = "on"
 DEFAULT_HEATING_FREE_DAY_ENABLED = False
 FREE_DAY_DOMAINS = ["binary_sensor", "input_boolean", "schedule"]
+# Werktag-Sensor für den Heizungs-Zeitplan (nur global, z. B. Workday mit
+# Feiertagen): meldet er "off", gilt der Tag wie Wochenende (Startzeiten,
+# kein Vorheizen). Unabhängig vom Ferien-/Werktagssensor oben.
+CONF_HEATING_WORKDAY_ENTITY = "heating_workday_entity"
 # Standard False. True = die Heizung folgt zusätzlich einem Zeitplan
 # (Comfort-/Standby-/Nacht-Profile, siehe die sechs
 # CONF_HEATING_*_START_*-Felder unten) statt ausschließlich der reinen
@@ -1049,18 +1053,18 @@ def _room_type_profile(comfort, standby, night, vent, **starts):
 ROOM_TYPE_DEFAULTS = {
     "living": _room_type_profile(
         21, 18, 17, (23, 20, 60, 50, 1000, 800),
-        comfort_wd="06:30:00", comfort_we="08:00:00",
+        comfort_wd="06:30:00", comfort_we="09:00:00",
         night_wd="22:30:00", night_we="23:30:00",
     ),
     "bedroom": _room_type_profile(
         19, 17, 16, (22, 17, 60, 50, 1000, 800),
-        comfort_wd="06:00:00", comfort_we="08:00:00",
-        standby_wd="07:30:00", standby_we="09:30:00",
+        comfort_wd="06:00:00", comfort_we="09:00:00",
+        standby_wd="07:30:00", standby_we="10:30:00",
         night_wd="21:30:00", night_we="22:30:00",
     ),
     "kids": _room_type_profile(
         21, 18, 18, (24, 18, 60, 50, 1000, 800),
-        comfort_wd="06:30:00", comfort_we="08:00:00",
+        comfort_wd="06:30:00", comfort_we="09:00:00",
         standby_wd="07:30:00",
         night_wd="20:30:00", night_we="21:00:00",
     ),
@@ -1071,20 +1075,20 @@ ROOM_TYPE_DEFAULTS = {
     ),
     "kitchen": _room_type_profile(
         20, 17, 16, (25, 19, 60, 50, 1200, 900),
-        comfort_wd="06:30:00", comfort_we="08:00:00",
+        comfort_wd="06:30:00", comfort_we="09:00:00",
         standby_wd="21:30:00", standby_we="22:30:00",
         night_wd="23:00:00", night_we="23:00:00",
     ),
     "bathroom": _room_type_profile(
         23, 18, 17, (26, 20, 60, 50, 1000, 800),
         comfort_wd="06:00:00", standby_wd="08:00:00", night_wd="22:00:00",
-        comfort_we="08:00:00", standby_we="10:00:00", night_we="23:00:00",
+        comfort_we="09:00:00", standby_we="11:00:00", night_we="23:00:00",
     ),
     # Flur 23 °C öffnen: im Flur OG schaltet diese Schwelle die Klimaanlage.
     "hallway": _room_type_profile(
         20, 17, 16, (23, 19, 60, 55, 1000, 800),
         comfort_wd="06:00:00", night_wd="22:00:00",
-        comfort_we="07:30:00", night_we="22:30:00",
+        comfort_we="09:00:00", night_we="22:30:00",
     ),
     # Nebenraum (Hauswirtschafts-, Abstell-, Technikraum, Keller): kein
     # Zeitplan, niedrige Heizwerte.

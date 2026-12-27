@@ -76,6 +76,7 @@ from .const import (
     CONF_HEATING_NIGHT_TEMP,
     CONF_HEATING_FREE_DAY_ENABLED,
     CONF_HEATING_FREE_DAY_ENTITY,
+    CONF_HEATING_WORKDAY_ENTITY,
     CONF_HEATING_FREE_DAY_STATE,
     CONF_HEATING_PRESENCE_ENTITIES,
     CONF_HEATING_PRESET_BUILDING_PROTECTION,
@@ -2416,6 +2417,9 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         htype = self._heating_type()
         if htype is None:
             return 0
+        if self._is_free_day(dt_util.now().date()):
+            # Wochenende/Feiertag: kein Vorheizen (seit 1.41.0).
+            return 0
         cap = HEATING_PREHEAT_AUTO_MAX_MINUTES[htype]
         if self._config.get(CONF_HEATING_PREHEAT_AUTO, DEFAULT_HEATING_PREHEAT_AUTO):
             comfort = self._heating_comfort_setpoint()
@@ -2587,6 +2591,7 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             learn_on,
             summer,
             blocked,
+            self._is_free_day(now.date()),
             lead,
             self._usage.observed_days() if learn_on else 0,
         )
@@ -2631,7 +2636,9 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
 
         candidates = {h * 60 for h in range(25)}
         if sched_on:
-            for start, _order, _mode in self._scheduled_profile_starts(now.weekday()):
+            for start, _order, _mode in self._scheduled_profile_starts(
+                now.weekday(), self._is_free_day(now.date())
+            ):
                 candidates.add(start.hour * 60 + start.minute)
         if lead > 0:
             candidates |= {c - lead for c in list(candidates)}
@@ -2839,6 +2846,21 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         if weekend:
             attrs["nutzung_gelernt_wochenende"] = weekend
         return attrs
+
+    def _is_free_day(self, day) -> bool:
+        """Wochenende, oder (nur für heute) der global hinterlegte
+        Werktag-Sensor meldet "off" (Feiertag). Für andere Tage kennt der
+        Sensor keinen Wert, dort zählt nur der Wochentag; fehlt er oder ist er
+        unbekannt, ebenso."""
+        if day.weekday() >= 5:
+            return True
+        if day != dt_util.now().date():
+            return False
+        entity_id = self._global_config().get(CONF_HEATING_WORKDAY_ENTITY)
+        if not entity_id:
+            return False
+        state = self.hass.states.get(entity_id)
+        return state is not None and state.state == "off"
 
     def _is_heating_comfort_blocked_by_sensor(self) -> bool:
         """True nur, wenn für diesen Raum der Ferien-/Werktagssensor
@@ -3110,7 +3132,9 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         Profil des heutigen Tages genommen (Umlauf). `at` bewertet einen
         anderen Zeitpunkt (Vorheizen, Lektion 136)."""
         now = at or dt_util.now()
-        today = self._scheduled_profile_starts(now.weekday())
+        today = self._scheduled_profile_starts(
+            now.weekday(), self._is_free_day(now.date())
+        )
         current_time = now.time()
         started = [(start, order, mode) for start, order, mode in today if start <= current_time]
         if started:
@@ -3122,7 +3146,9 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             return max(today)[2]
         return None
 
-    def _scheduled_profile_starts(self, weekday: int) -> list:
+    def _scheduled_profile_starts(
+        self, weekday: int, free_day: bool | None = None
+    ) -> list:
         """Liefert die konfigurierten Profil-Startzeiten für den Tag mit dem
         Wochentag `weekday` (0 = Montag) als Liste von (Startzeit,
         Reihenfolge, Modus) - nur Profile mit gültiger Startzeit. Die
@@ -3133,8 +3159,11 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         Sonntag = Wochenende), die Nacht (Eco) nach dem FOLGETAG: sie gilt
         bis zum nächsten Morgen, "Wochenende-Nacht" heißt also "vor einem
         freien Tag" (Freitag- und Samstagabend), Sonntagabend zählt als
-        Werktag-Nacht (seit 1.35.19)."""
-        suffix = "WEEKEND" if weekday >= 5 else "WEEKDAY"
+        Werktag-Nacht (seit 1.35.19). `free_day` (Feiertag laut
+        Werktag-Sensor) lässt Comfort und Standby wie am Wochenende laufen."""
+        if free_day is None:
+            free_day = weekday >= 5
+        suffix = "WEEKEND" if free_day else "WEEKDAY"
         night_suffix = "WEEKEND" if (weekday + 1) % 7 >= 5 else "WEEKDAY"
         keys = (
             ("comfort", {"WEEKDAY": CONF_HEATING_COMFORT_START_WEEKDAY, "WEEKEND": CONF_HEATING_COMFORT_START_WEEKEND}),
