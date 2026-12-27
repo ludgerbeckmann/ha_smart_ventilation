@@ -222,6 +222,7 @@ from .const import (
     CONF_HEATING_FREE_DAY_ENABLED,
     CONF_HEATING_FREE_DAY_ENTITY,
     CONF_HEATING_FREE_DAY_STATE,
+    CONF_HEATING_WORKDAY_ENTITY,
     DEFAULT_HEAT_PROTECTION_TEMP,
     DEFAULT_HUMIDITY_PRIORITY_OVER_DURATION,
     DEFAULT_HUMIDITY_THRESHOLD_CLOSE,
@@ -2010,6 +2011,11 @@ def _build_global_edit_schema(defaults: dict | None = None) -> vol.Schema:
             ),
         )
     ] = selector.BooleanSelector()
+    heating_fields[
+        _entity_marker(CONF_HEATING_WORKDAY_ENTITY, defaults, required=False)
+    ] = selector.EntitySelector(
+        selector.EntitySelectorConfig(domain=FREE_DAY_DOMAINS)
+    )
 
     schedule_fields = {
         vol.Required(
