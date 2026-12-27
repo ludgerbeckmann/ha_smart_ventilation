@@ -538,6 +538,8 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         self._preheat_info: dict | None = None
         self._heating_plan_cache: tuple | None = None
         self._comfort_setpoint_cache: float | None = None
+        self._comfort_pending_target: float | None = None
+        self._comfort_pending_since: datetime | None = None
         # Sollwert je Preset unmittelbar nach dem Wechsel (Vergleichswert für
         # "Sollwert angepasst", Lektion 215); nicht über Neustarts gespeichert.
         self._preset_setpoints: dict[str, float] = {}
@@ -3353,17 +3355,47 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
 
     def _update_comfort_setpoint_cache(self) -> None:
         """Merkt sich beim Preset-System den Sollwert, den der Raumregler
-        gerade im Comfort-Preset meldet."""
+        im Comfort-Preset meldet - erst, wenn er
+        PRESET_REFERENCE_SETTLE_SECONDS unverändert blieb. KNX meldet beim
+        Wechsel kurz "Comfort" noch mit dem Sollwert des vorigen Presets."""
         if not self._heating_system_is_preset():
             return
         entity_id = self._get_heating_entity_id()
         if not entity_id:
             return
         comfort_name = self._get_heating_preset_name("comfort")
+        target = None
         if comfort_name and self._get_heating_live_preset_mode(entity_id) == comfort_name:
             target = self._get_heating_target_temperature(entity_id)
-            if target is not None:
-                self._comfort_setpoint_cache = target
+        if target is None:
+            self._comfort_pending_target = None
+            self._comfort_pending_since = None
+            return
+        now = dt_util.utcnow()
+        if (
+            self._comfort_pending_target is None
+            or abs(target - self._comfort_pending_target) > 0.01
+        ):
+            self._comfort_pending_target = target
+            self._comfort_pending_since = now
+            self._schedule_comfort_setpoint_check()
+        elif (
+            now - self._comfort_pending_since
+        ).total_seconds() >= PRESET_REFERENCE_SETTLE_SECONDS:
+            self._comfort_setpoint_cache = target
+
+    def _schedule_comfort_setpoint_check(self) -> None:
+        """Prüft den Comfort-Sollwert nach der Beruhigungszeit erneut, falls
+        bis dahin keine Neubewertung stattfindet."""
+        if self.hass is None:
+            return
+
+        @callback
+        def _later(_now) -> None:
+            self._update_comfort_setpoint_cache()
+            self.async_write_ha_state()
+
+        async_call_later(self.hass, PRESET_REFERENCE_SETTLE_SECONDS + 2, _later)
 
     def _heating_preset_mode_effective(self, entity_id: str) -> bool:
         """True, wenn für diesen Raum tatsächlich über preset_mode statt
