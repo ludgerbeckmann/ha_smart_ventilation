@@ -56,7 +56,9 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
   Zeitplan, Gelerntes noch Auslöser, ändert die Integration nichts. Für
   Vorheizen und Aufheizrate wird der Comfort-Sollwert aus dem
   `temperature`-Attribut gelesen, solange die Entität in Comfort steht
-  (bis dahin gilt die feste Vorheizzeit).
+  (bis dahin gilt die feste Vorheizzeit). Seit 1.40.3 wird der Wert erst übernommen,
+  wenn er 30 Sekunden unverändert blieb (manche Regler melden beim Wechsel
+  kurz noch den Sollwert des vorigen Presets).
 
   **Presets statt Sollwert** (optional, Option "Presets steuern/anzeigen",
   Standard auch global Ja): Manche climate-Integrationen (z. B. KNX) bilden
