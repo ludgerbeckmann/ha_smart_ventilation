@@ -702,7 +702,7 @@
               "room_type_edit": "Edit room type"
             },
             "data_description": {
-              "room_type_edit": "Opens a form with the values of the chosen room type after saving. \"None\" changes nothing."
+              "room_type_edit": "Opens a form with the values of the chosen room type after saving. \"None\" changes nothing.\n\nCurrent heating presets per room type (time = start; weekend Eco applies on Friday and Saturday evening):\n\n{room_type_overview}"
             }
           }
         }

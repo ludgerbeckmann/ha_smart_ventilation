@@ -3872,6 +3872,8 @@ Nutzer (Screenshot): Bei jedem HA-Neustart kommt beim Runterfahren eine Push (Wo
 
 **224. Wochenende/Feiertag: Comfort ab 9 Uhr, kein Vorheizen, Werktag-Sensor für den Zeitplan (1.41.0).** Nutzerwunsch: an Wochenenden und Feiertagen reicht Comfort frühestens ab 9 Uhr; Frage, ob 60 Minuten Vorheizen nötig sind (Verlauf: Kinderzimmer heizen nur ca. 0,2-0,5 °C/h, 60 Minuten reichen nicht bis 21 °C). Richtwerte `comfort_we` 09:00 (Flur vorher 07:30), dazu `standby_we` Schlafzimmer 10:30 und Bad 11:00. Neues globales Feld `heating_workday_entity`: meldet er "off", gelten für Comfort/Standby die Wochenendzeiten (`_is_free_day()`, nur für heute - für andere Tage kennt der Sensor keinen Wert, dort zählt der Wochentag; Nacht-Zeiten unverändert). An freien Tagen liefert `_preheat_lead_minutes()` 0, damit entfallen Zeitplan-, gelerntes und Plan-Vorheizen an einer Stelle. Der bestehende Ferien-/Werktagssensor (Comfort-Sperre) bleibt davon unabhängig. Stub-Test (10 Fälle); nicht an der echten Instanz geprüft.
 
+**225. Übersicht der Heiz-Presets je Raumtyp im globalen Formular (1.42.0).** Nutzerwunsch: eine Übersicht als Hilfe in der Integration. `_room_type_overview()` in `config_flow.py` erzeugt aus den wirksamen Werten (Richtwerte plus `room_type_profiles`) eine Markdown-Liste und übergibt sie als Platzhalter `{room_type_overview}` an den globalen Schritt; sie steht im Hinweistext des Felds "Raumtyp bearbeiten" (Feld-Hinweise rendern Markdown, Abschnittsbeschreibungen laut Lektion 125 nicht - für diesen Feld-Hinweis nicht an der echten Instanz geprüft). Im Preset-System ohne Temperaturen. Der Listentext ist in allen Sprachen deutsch (wie die Raumtyp-Namen).
+
 ## Versionierung & Release
 
 - Semantic Versioning in `manifest.json` (`version`): Patch für
