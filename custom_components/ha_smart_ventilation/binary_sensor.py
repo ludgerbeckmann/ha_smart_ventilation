@@ -77,6 +77,8 @@ from .const import (
     CONF_HEATING_FREE_DAY_ENABLED,
     CONF_HEATING_FREE_DAY_ENTITY,
     CONF_HEATING_WORKDAY_ENTITY,
+    CONF_HEATING_WORKDAY_FREE_STATE,
+    DEFAULT_HEATING_WORKDAY_FREE_STATE,
     CONF_HEATING_FREE_DAY_STATE,
     CONF_HEATING_PRESENCE_ENTITIES,
     CONF_HEATING_PRESET_BUILDING_PROTECTION,
@@ -2943,7 +2945,7 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
 
     def _is_free_day(self, day) -> bool:
         """Wochenende, oder (nur für heute) der global hinterlegte
-        Werktag-Sensor meldet "off" (Feiertag). Für andere Tage kennt der
+        Werktag-Sensor meldet seinen Frei-Zustand (Feiertag, Standard "off"). Für andere Tage kennt der
         Sensor keinen Wert, dort zählt nur der Wochentag; fehlt er oder ist er
         unbekannt, ebenso."""
         if day.weekday() >= 5:
@@ -2954,7 +2956,10 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         if not entity_id:
             return False
         state = self.hass.states.get(entity_id)
-        return state is not None and state.state == "off"
+        free_state = self._global_config().get(
+            CONF_HEATING_WORKDAY_FREE_STATE, DEFAULT_HEATING_WORKDAY_FREE_STATE
+        )
+        return state is not None and state.state == free_state
 
     def _is_heating_comfort_blocked_by_sensor(self) -> bool:
         """True nur, wenn für diesen Raum der Ferien-/Werktagssensor

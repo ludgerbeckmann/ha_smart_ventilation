@@ -243,7 +243,9 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
 
   **Übersicht im Formular (seit 1.44.0):** Wählen Sie in den globalen Einstellungen, Abschnitt "Raumtypen", bei "Raumtyp bearbeiten" den Eintrag **"Übersicht anzeigen"** und speichern Sie. Es folgt eine Seite mit einer Tabelle je Raumtyp (einschließlich eigener Anpassungen). Seit 1.44.1 heißt die Spalte "Comfort möglich": Mit Auslöser oder Lichtsteuerung gibt es Comfort nur bei diesem Signal (Kinder- und Schlafzimmer standardmäßig), sonst schaltet der Zeitplan selbst.
 
-  **Wochenenden und Feiertage:** Heizkörper heizen an diesen Tagen nicht vor (seit 1.41.0), Fußbodenheizungen schon (seit 1.44.0). Feiertage kennt der Zeitplan nur über den global hinterlegten **Werktag-Sensor für den Zeitplan** (z. B. ein Workday-Sensor): Meldet er "aus", gelten für Comfort und Standby die Wochenendzeiten.
+  **Wochenenden und Feiertage:** Heizkörper heizen an diesen Tagen nicht vor (seit 1.41.0), Fußbodenheizungen schon (seit 1.44.0). Feiertage kennt der Zeitplan nur über den global hinterlegten **Werktag-Sensor für den Zeitplan** (z. B. ein Workday-Sensor): Meldet er einen freien Tag (Standard "aus", über "Freier Tag, wenn Werktag-Sensor" umstellbar, seit 1.45.0), gelten für Comfort und Standby die Wochenendzeiten.
+
+  **Sensor-Prüfung (seit 1.45.0):** In den globalen Einstellungen steht unter dem Werktag-Sensor und unter "Comfort erlaubt, wenn Sensor" eine Prüfzeile für heute. Sicher prüfbar ist nur das Wochenende; werktags kann "frei" auch ein Feiertag sein. Sie bezieht sich auf die gespeicherten Werte - nach einer Änderung speichern und erneut öffnen.
 
   **Eco bei Fußbodenheizung (seit 1.44.0):** Die Nacht (Eco) beginnt eine Stunde vor der eingetragenen Startzeit (frühestens 00:00), weil der Boden lange nachwärmt. Damit endet auch der Komfort-Zeitraum eine Stunde früher. Ein Standby-Start in dieser Stunde entfällt.
 

@@ -10,6 +10,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
+from homeassistant.util import dt as dt_util
 
 from .const import (
     AC_DOMAINS,
@@ -225,6 +226,8 @@ from .const import (
     CONF_HEATING_FREE_DAY_ENTITY,
     CONF_HEATING_FREE_DAY_STATE,
     CONF_HEATING_WORKDAY_ENTITY,
+    CONF_HEATING_WORKDAY_FREE_STATE,
+    DEFAULT_HEATING_WORKDAY_FREE_STATE,
     DEFAULT_HEAT_PROTECTION_TEMP,
     DEFAULT_HUMIDITY_PRIORITY_OVER_DURATION,
     DEFAULT_HUMIDITY_THRESHOLD_CLOSE,
@@ -781,6 +784,70 @@ def _room_type_overview(data: dict) -> str:
             block.append("Kein Zeitplan")
         blocks.append("\n\n".join(block))
     return "\n\n".join(blocks)
+
+
+_WEEKDAY_NAMES = (
+    "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"
+)
+
+
+def _sensor_check_placeholders(hass, data: dict) -> dict[str, str]:
+    """Plausibilitätszeile je Sensor für das globale Formular, bezogen auf
+    heute und die gespeicherten Einstellungen. Ohne Feiertagskalender ist nur
+    das Wochenende sicher prüfbar."""
+    today = dt_util.now().weekday()
+    weekend = today >= 5
+
+    def check(entity_key, verdict):
+        entity_id = data.get(entity_key)
+        if not entity_id:
+            return "Prüfung: kein Sensor hinterlegt."
+        state = hass.states.get(entity_id)
+        if state is None or state.state not in ("on", "off"):
+            return "Prüfung: der Sensor meldet gerade keinen Wert."
+        shown = "an" if state.state == "on" else "aus"
+        return (
+            f"Prüfung: heute {_WEEKDAY_NAMES[today]}, Sensor meldet \"{shown}\" "
+            f"{verdict(state.state)}"
+        )
+
+    def workday(state):
+        free = state == data.get(
+            CONF_HEATING_WORKDAY_FREE_STATE, DEFAULT_HEATING_WORKDAY_FREE_STATE
+        )
+        if weekend:
+            return (
+                "(freier Tag): plausibel."
+                if free
+                else "(Werktag): passt nicht zum Wochenende, vermutlich verkehrt herum."
+            )
+        return (
+            "(freier Tag): nur richtig, wenn heute Feiertag ist."
+            if free
+            else "(Werktag): plausibel."
+        )
+
+    def comfort(state):
+        allowed = state == data.get(
+            CONF_HEATING_FREE_DAY_STATE, DEFAULT_HEATING_FREE_DAY_STATE
+        )
+        if weekend:
+            return (
+                "(Comfort erlaubt): plausibel."
+                if allowed
+                else "(Comfort gesperrt): passt nicht zum Wochenende. Die Einstellung "
+                "ist verkehrt herum, oder der Sensor kennt keine Wochenenden."
+            )
+        return (
+            "(Comfort erlaubt): nur richtig, wenn heute Ferien oder Feiertag ist."
+            if allowed
+            else "(Comfort gesperrt): plausibel für einen normalen Werktag."
+        )
+
+    return {
+        "workday_check": check(CONF_HEATING_WORKDAY_ENTITY, workday),
+        "free_day_check": check(CONF_HEATING_FREE_DAY_ENTITY, comfort),
+    }
 
 
 def _room_override_placeholders(hass, room_type: str | None = None) -> dict[str, str]:
@@ -2094,6 +2161,26 @@ def _build_global_edit_schema(defaults: dict | None = None) -> vol.Schema:
     ] = selector.EntitySelector(
         selector.EntitySelectorConfig(domain=FREE_DAY_DOMAINS)
     )
+    heating_fields[
+        vol.Required(
+            CONF_HEATING_WORKDAY_FREE_STATE,
+            default=defaults.get(
+                CONF_HEATING_WORKDAY_FREE_STATE, DEFAULT_HEATING_WORKDAY_FREE_STATE
+            ),
+        )
+    ] = selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=[
+                selector.SelectOptionDict(
+                    value="off", label="Aus (üblich, z. B. Workday-Sensor)"
+                ),
+                selector.SelectOptionDict(
+                    value="on", label="An (andersherum angelegter Sensor)"
+                ),
+            ],
+            mode=selector.SelectSelectorMode.DROPDOWN,
+        )
+    )
 
     schedule_fields = {
         vol.Required(
@@ -2707,6 +2794,7 @@ class SmartVentilationOptionsFlow(config_entries.OptionsFlow):
         return self.async_show_form(
             step_id="global",
             data_schema=_build_global_edit_schema(current),
+            description_placeholders=_sensor_check_placeholders(self.hass, current),
         )
 
     async def async_step_room_type_overview(
