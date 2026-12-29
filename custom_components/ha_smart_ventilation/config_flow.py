@@ -112,6 +112,7 @@ from .const import (
     CONF_HEATING_AUTO_LIGHT,
     CONF_ROOM_TYPE_EDIT,
     ROOM_TYPE_NONE,
+    ROOM_TYPE_OVERVIEW,
     ROOM_TYPE_FALLBACK,
     ROOM_TYPE_THRESHOLD_KEYS,
     CONF_ROOM_TYPE_THRESHOLDS_MIGRATED,
@@ -707,7 +708,7 @@ def _fmt_number(value) -> str:
 
 def _room_type_overview(data: dict) -> str:
     """Übersicht der wirksamen Heiz-Presets je Raumtyp (Richtwerte plus
-    Anpassungen) als Markdown-Liste für das globale Formular. Im
+    Anpassungen) als Markdown-Tabellen für die Übersichtsseite. Im
     Preset-System gibt der Raumregler die Temperaturen vor, dann nur Zeiten."""
     profiles = data.get(CONF_ROOM_TYPE_PROFILES) or {}
     preset = (
@@ -732,9 +733,12 @@ def _room_type_overview(data: dict) -> str:
             CONF_HEATING_NIGHT_START_WEEKEND,
         ),
     )
-    lines = []
+    blocks = []
     for room_type, label in ROOM_TYPE_LABELS.items():
-        title = f"**{label}**"
+        title = f"#### {label}"
+        if profiles.get(room_type):
+            title += " (angepasst)"
+        block = [title]
         if not preset:
             temps = " / ".join(
                 f"{value(room_type, key):g}"
@@ -744,20 +748,22 @@ def _room_type_overview(data: dict) -> str:
                     CONF_HEATING_NIGHT_TEMP,
                 )
             )
-            title += f" ({temps} °C)"
-        if profiles.get(room_type):
-            title += " (angepasst)"
-        plans = []
+            block.append(f"Comfort / Standby / Eco: {temps} °C")
+        rows = []
         for day, *keys in days:
-            parts = [
-                f"{name} {str(value(room_type, key))[:5]}"
-                for name, key in zip(("Comfort", "Standby", "Eco"), keys)
-                if value(room_type, key)
-            ]
-            if parts:
-                plans.append(f"{day}: {', '.join(parts)}")
-        lines.append(f"- {title}: {'; '.join(plans) or 'kein Zeitplan'}")
-    return "\n".join(lines)
+            times = [str(value(room_type, key) or "")[:5] or "–" for key in keys]
+            if any(t != "–" for t in times):
+                rows.append(f"| {day} | {' | '.join(times)} |")
+        if rows:
+            block.append(
+                "\n".join(
+                    ["| Tage | Comfort | Standby | Eco |", "|---|---|---|---|", *rows]
+                )
+            )
+        else:
+            block.append("Kein Zeitplan")
+        blocks.append("\n\n".join(block))
+    return "\n\n".join(blocks)
 
 
 def _room_override_placeholders(hass, room_type: str | None = None) -> dict[str, str]:
@@ -2170,7 +2176,11 @@ def _build_global_edit_schema(defaults: dict | None = None) -> vol.Schema:
                         ): selector.SelectSelector(
                             selector.SelectSelectorConfig(
                                 options=[
-                                    {"value": ROOM_TYPE_NONE, "label": "Keinen"}
+                                    {"value": ROOM_TYPE_NONE, "label": "Keinen"},
+                                    {
+                                        "value": ROOM_TYPE_OVERVIEW,
+                                        "label": "Übersicht anzeigen",
+                                    },
                                 ]
                                 + [
                                     {"value": k, "label": v}
@@ -2673,13 +2683,26 @@ class SmartVentilationOptionsFlow(config_entries.OptionsFlow):
             if edit_type in ROOM_TYPE_LABELS:
                 self._room_type_edit = edit_type
                 return await self.async_step_room_type()
+            if edit_type == ROOM_TYPE_OVERVIEW:
+                return await self.async_step_room_type_overview()
             return self.async_create_entry(title="", data={})
 
         return self.async_show_form(
             step_id="global",
             data_schema=_build_global_edit_schema(current),
+        )
+
+    async def async_step_room_type_overview(
+        self, user_input: dict | None = None
+    ) -> config_entries.FlowResult:
+        """Reine Anzeigeseite: Heiz-Presets je Raumtyp."""
+        if user_input is not None:
+            return self.async_create_entry(title="", data={})
+        return self.async_show_form(
+            step_id="room_type_overview",
+            data_schema=vol.Schema({}),
             description_placeholders={
-                "room_type_overview": _room_type_overview(current)
+                "overview": _room_type_overview(dict(self.config_entry.data))
             },
         )
 

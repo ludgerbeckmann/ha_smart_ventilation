@@ -222,7 +222,7 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
   läuft bei jeder Neubewertung (spätestens im 5-Minuten-Takt).
 
 - **Raumtypen (ab 1.14.0, Lüftungsschwellen ab 1.35.0):** Im Abschnitt
-  "Heizung" eines Raums wählen Sie einen **Raumtyp** (Wohnraum, Schlafzimmer,
+  "Heizung" eines Raums wählen Sie einen **Raumtyp** (Wohn- und Esszimmer, Schlafzimmer,
   Kinderzimmer, Büro, Küche, Bad, Flur, Nebenraum) - seit 1.35.0 ist das ein
   Pflichtfeld. Der Typ liefert die **Lüftungsschwellen** (Temperatur,
   Luftfeuchtigkeit, CO2, je öffnen/schließen), die **Comfort-/Standby-/
@@ -241,13 +241,15 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
 
   Comfort und Standby richten sich nach dem Tag selbst (Samstag/Sonntag = Wochenende). Die **Nacht** richtet sich seit 1.35.19 nach dem **Folgetag**: Die Wochenende-Zeit gilt am Freitag- und Samstagabend (vor einem freien Tag), die Werktag-Zeit von Sonntag bis Donnerstag.
 
-  **Übersicht im Formular (seit 1.42.0):** In den globalen Einstellungen zeigt der Abschnitt "Raumtypen" die wirksamen Heiz-Presets je Raumtyp, einschließlich eigener Anpassungen.
+  **Übersicht im Formular (seit 1.44.0):** Wählen Sie in den globalen Einstellungen, Abschnitt "Raumtypen", bei "Raumtyp bearbeiten" den Eintrag **"Übersicht anzeigen"** und speichern Sie. Es folgt eine Seite mit einer Tabelle je Raumtyp (einschließlich eigener Anpassungen).
 
-  **Wochenenden und Feiertage (seit 1.41.0):** An diesen Tagen wird nicht vorgeheizt. Feiertage kennt der Zeitplan nur über den global hinterlegten **Werktag-Sensor für den Zeitplan** (z. B. ein Workday-Sensor): Meldet er "aus", gelten für Comfort und Standby die Wochenendzeiten.
+  **Wochenenden und Feiertage:** Heizkörper heizen an diesen Tagen nicht vor (seit 1.41.0), Fußbodenheizungen schon (seit 1.44.0). Feiertage kennt der Zeitplan nur über den global hinterlegten **Werktag-Sensor für den Zeitplan** (z. B. ein Workday-Sensor): Meldet er "aus", gelten für Comfort und Standby die Wochenendzeiten.
+
+  **Eco bei Fußbodenheizung (seit 1.44.0):** Die Nacht (Eco) beginnt eine Stunde vor der eingetragenen Startzeit (frühestens 00:00), weil der Boden lange nachwärmt. Damit endet auch der Komfort-Zeitraum eine Stunde früher. Ein Standby-Start in dieser Stunde entfällt.
 
   | Raumtyp | Comfort / Standby / Nacht | Startzeiten Werktag / Wochenende |
   |---|---|---|
-  | Wohnraum | 21 / 18 / 17 °C | Comfort 06:30 / 09:00, Nacht 22:30 / 23:30 |
+  | Wohn- und Esszimmer | 21 / 18 / 17 °C | Comfort 06:30 / 09:00, Nacht 22:30 / 23:30 |
   | Schlafzimmer | 19 / 17 / 16 °C | Comfort 06:00 / 09:00, Standby 07:30 / 10:30, Nacht 21:30 / 22:30 |
   | Kinderzimmer | 21 / 18 / 18 °C | Comfort 06:30 / 09:00, Standby 07:30 / -, Nacht 20:30 / 21:00 |
   | Büro | 21 / 17 / 16 °C | Comfort 07:00 / 09:00, Standby 18:00 / 00:00, Nacht 19:00 / 19:00 |
@@ -258,7 +260,7 @@ Heizung hinterlegt werden, die automatisch gesteuert werden:
 
   | Raumtyp | Temperatur öffnen / schließen | Luftfeuchtigkeit öffnen / schließen | CO2 öffnen / schließen |
   |---|---|---|---|
-  | Wohnraum | 23 / 20 °C | 60 / 50 % | 1000 / 800 ppm |
+  | Wohn- und Esszimmer | 23 / 20 °C | 60 / 50 % | 1000 / 800 ppm |
   | Schlafzimmer | 22 / 17 °C | 60 / 50 % | 1000 / 800 ppm |
   | Kinderzimmer | 24 / 18 °C | 60 / 50 % | 1000 / 800 ppm |
   | Büro | 24 / 19 °C | 60 / 50 % | 1000 / 800 ppm |

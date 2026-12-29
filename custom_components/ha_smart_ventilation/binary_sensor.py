@@ -120,6 +120,7 @@ from .const import (
     PRESET_DEVIATION_THRESHOLD,
     PRESET_REFERENCE_SETTLE_SECONDS,
     HEATING_COMMAND_ATTRIBUTION_SECONDS,
+    HEATING_FLOOR_NIGHT_LEAD_MINUTES,
     HEATING_PREHEAT_AUTO_MAX_MINUTES,
     HEATING_SWITCH_LOG_SIZE,
     DEFAULT_HEATING_TRIGGER_PROFILE,
@@ -2433,8 +2434,9 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         htype = self._heating_type()
         if htype is None:
             return 0
-        if self._is_free_day(dt_util.now().date()):
-            # Wochenende/Feiertag: kein Vorheizen (seit 1.41.0).
+        if htype != HEATING_TYPE_FLOOR and self._is_free_day(dt_util.now().date()):
+            # Wochenende/Feiertag: Heizkörper heizen nicht vor (seit 1.41.0),
+            # die träge Fußbodenheizung schon (seit 1.44.0).
             return 0
         if self._light_controlled():
             # Komfort erst mit der Beleuchtung (seit 1.43.0).
@@ -3301,7 +3303,11 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
         bis zum nächsten Morgen, "Wochenende-Nacht" heißt also "vor einem
         freien Tag" (Freitag- und Samstagabend), Sonntagabend zählt als
         Werktag-Nacht (seit 1.35.19). `free_day` (Feiertag laut
-        Werktag-Sensor) lässt Comfort und Standby wie am Wochenende laufen."""
+        Werktag-Sensor) lässt Comfort und Standby wie am Wochenende laufen.
+
+        Bei Fußbodenheizung beginnt die Nacht eine Stunde früher (frühestens
+        um 00:00); ein Standby-Start in dieser Stunde entfällt, sonst würde er
+        die Nacht wieder ablösen (seit 1.44.0)."""
         if free_day is None:
             free_day = weekday >= 5
         suffix = "WEEKEND" if free_day else "WEEKDAY"
@@ -3319,7 +3325,23 @@ class SmartVentilationBinarySensor(BinarySensorEntity, RestoreEntity):
             start = dt_util.parse_time(raw) if raw else None
             if start is not None:
                 result.append((start, order, mode))
+        if self._heating_type() == HEATING_TYPE_FLOOR:
+            result = self._advance_night_start(result)
         return result
+
+    @staticmethod
+    def _advance_night_start(starts: list) -> list:
+        """Zieht den Nacht-Start um HEATING_FLOOR_NIGHT_LEAD_MINUTES vor."""
+        night = next((start for start, _order, mode in starts if mode == "night"), None)
+        if night is None:
+            return starts
+        minutes = max(night.hour * 60 + night.minute - HEATING_FLOOR_NIGHT_LEAD_MINUTES, 0)
+        early = night.replace(hour=minutes // 60, minute=minutes % 60)
+        return [
+            (early if mode == "night" else start, order, mode)
+            for start, order, mode in starts
+            if not (mode == "standby" and early <= start < night)
+        ]
 
     def _is_summer_mode_active(self) -> bool:
         """Liefert den aktuellen Live-Zustand des unter
