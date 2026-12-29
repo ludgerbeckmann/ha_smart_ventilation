@@ -537,7 +537,8 @@
               "heating_free_day_entity": "Ferien-/Werktagssensor",
               "heating_free_day_state": "Comfort erlaubt, wenn Sensor",
               "heating_free_day_enabled": "Sensor für alle Räume nutzen",
-              "heating_workday_entity": "Werktag-Sensor für den Zeitplan"
+              "heating_workday_entity": "Werktag-Sensor für den Zeitplan",
+              "heating_workday_free_state": "Freier Tag, wenn Werktag-Sensor"
             },
             "data_description": {
               "heating_system": "Sollwert-Thermostat (Standard): Comfort-/Standby-/Nacht-Temperaturen und die Heizschwelle sind einstellbar. Preset-System (z. B. KNX): Der Raumregler gibt Sollwerte und Preset-Namen vor, die Integration schaltet nur die Presets; Temperaturen, Heizschwelle und Preset-Felder werden ausgeblendet (gespeicherte Werte bleiben). Wirkt beim nächsten Öffnen dieses Formulars.",
@@ -552,9 +553,10 @@
               "summer_mode_switch_entity": "Optional. Eine bereits vorhandene switch-Entität (wird NICHT von dieser Integration angelegt) - An = Sommerbetrieb (Heizung aller Räume pausiert), Aus = Winterbetrieb (Heizung läuft normal). Wird automatisch anhand der obigen Vorhersage-Quelle geschaltet, bleibt aber jederzeit auch manuell bedienbar - ein manueller Schaltvorgang bleibt bestehen, bis die Vorhersage die Schwelle (Sommermodus-Schwelle weiter unten) wieder eindeutig über-/unterschreitet. Ohne konfigurierte Entität hat der Sommer-/Winterbetrieb keine Wirkung.",
               "summer_mode_threshold_temp": "Ab dieser Vorhersage-Temperatur (+/- Toleranz-Marge) wird der Sommer-/Winterbetrieb-Schalter automatisch eingeschaltet (Sommerbetrieb), darunter automatisch wieder ausgeschaltet (Winterbetrieb) - nur wirksam, wenn oben sowohl eine Vorhersage-Quelle als auch der zu steuernde Schalter konfiguriert sind",
               "heating_free_day_entity": "Optional: Binärsensor, input_boolean oder schedule für Ferien oder Werktag. Unbekannt/nicht verfügbar wird ignoriert (die Heizung läuft normal weiter). Gilt nur für Räume, die ihn berücksichtigen.",
-              "heating_free_day_state": "Bei welchem Sensorzustand Comfort erlaubt ist (sonst nur Standby): An für einen Ferien-Sensor (Ferien = an), Aus für einen Werktag-Sensor (Werktag = an sperrt Comfort).",
+              "heating_free_day_state": "Bei welchem Sensorzustand Comfort erlaubt ist (sonst nur Standby): An für einen Ferien-Sensor (Ferien = an), Aus für einen Werktag-Sensor (Werktag = an sperrt Comfort).\n\n{free_day_check}",
               "heating_free_day_enabled": "Standard für alle Räume (Aus): ist der Ferien-/Werktagssensor berücksichtigt, heizen Räume nur im Standby statt im Comfort, wenn er Comfort sperrt. Jeder Raum kann das in seinem Abschnitt \"Heizung\" überschreiben.",
-              "heating_workday_entity": "Optional, z. B. ein Workday-Sensor mit Feiertagen. Meldet er \"aus\", gelten für Comfort und Standby die Wochenendzeiten, und es wird nicht vorgeheizt. Die Nacht richtet sich weiter nach dem Wochentag."
+              "heating_workday_entity": "Optional, z. B. ein Workday-Sensor mit Feiertagen. Meldet er einen freien Tag, gelten für Comfort und Standby die Wochenendzeiten, und es wird nicht vorgeheizt. Die Nacht richtet sich weiter nach dem Wochentag.\n\n{workday_check}",
+              "heating_workday_free_state": "Welcher Zustand des Werktag-Sensors einen freien Tag bedeutet."
             }
           },
           "heating_schedule": {

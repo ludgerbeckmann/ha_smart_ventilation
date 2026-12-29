@@ -537,7 +537,8 @@
               "heating_free_day_entity": "Holiday/workday sensor",
               "heating_free_day_state": "Comfort allowed when sensor is",
               "heating_free_day_enabled": "Use sensor for all rooms",
-              "heating_workday_entity": "Workday sensor for the schedule"
+              "heating_workday_entity": "Workday sensor for the schedule",
+              "heating_workday_free_state": "Day off when workday sensor is"
             },
             "data_description": {
               "heating_system": "Setpoint thermostat (default): comfort/standby/night temperatures and the heating threshold are configurable. Preset system (e.g. KNX): the room controller defines setpoints and preset names, the integration only switches presets; temperatures, heating threshold and preset fields are hidden (stored values are kept). Takes effect the next time this form is opened.",
@@ -552,9 +553,10 @@
               "summer_mode_switch_entity": "Optional. An already existing switch entity (NOT created by this integration) - on = summer mode (heating paused in all rooms), off = winter mode (heating runs normally). Switched automatically based on the forecast source above, but remains manually operable at any time - a manual toggle is kept until the forecast clearly crosses the threshold (summer mode threshold further down) again. Without a configured entity, summer/winter mode has no effect.",
               "summer_mode_threshold_temp": "Once the forecast temperature reaches this value (+/- tolerance margin), the summer/winter mode switch is turned on automatically (summer mode), and off again below it (winter mode) - only effective if both a forecast source and the switch to control are configured above",
               "heating_free_day_entity": "Optional: binary sensor, input_boolean or schedule for holidays or workdays. Unknown/unavailable is ignored (heating continues normally). Only applies to rooms that consider it.",
-              "heating_free_day_state": "Sensor state in which comfort is allowed (otherwise standby only): On for a holiday sensor (holiday = on), Off for a workday sensor (workday = on blocks comfort).",
+              "heating_free_day_state": "Sensor state in which comfort is allowed (otherwise standby only): On for a holiday sensor (holiday = on), Off for a workday sensor (workday = on blocks comfort).\n\n{free_day_check}",
               "heating_free_day_enabled": "Default for all rooms (Off): when the holiday/workday sensor is considered, rooms only heat in standby instead of comfort if it blocks comfort. Each room can override this in its \"Heating\" section.",
-              "heating_workday_entity": "Optional, e.g. a workday sensor that knows public holidays. When it is \"off\", comfort and standby use the weekend times and there is no preheating. The night time still follows the weekday."
+              "heating_workday_entity": "Optional, e.g. a workday sensor that knows public holidays. When it reports a day off, comfort and standby use the weekend times and there is no preheating. The night time still follows the weekday.\n\n{workday_check}",
+              "heating_workday_free_state": "Which state of the workday sensor means a day off."
             }
           },
           "heating_schedule": {

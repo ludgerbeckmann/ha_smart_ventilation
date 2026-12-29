@@ -3880,6 +3880,8 @@ Nutzer (Screenshot): Bei jedem HA-Neustart kommt beim Runterfahren eine Push (Wo
 
 **228. Raumtyp-Übersicht nennt die Lichtsteuerung (1.44.1).** Nutzer: Die Comfort-Zeiten der Lichträume sind nur mögliche Zeiten, das soll in der Tabelle stehen. Spalte "Comfort möglich" mit "ab hh:mm" bei allen Typen (Nachtrag des Nutzers: in jedem Raum lässt sich ein Signal hinterlegen); die Typen aus `HEATING_AUTO_LIGHT_ROOM_TYPES` bekommen zusätzlich eine Hinweiszeile, ohne Comfort-Startzeit gibt es keinen Zeitraum, dann steht "Comfort bei Licht zu jeder Zeit". Nur Anzeige, Raum-Abweichungen nennt die Fußnote. Lektion: Ein Hinweistext zu einer Regel muss den Fall mit abdecken, in dem ihre Voraussetzung fehlt.
 
+**229. Plausibilitätszeile für die Feiertags-Sensoren, Polarität des Werktag-Sensors wählbar (1.45.0).** Nutzer: Ein Sensor kann auch andersherum angelegt sein, ein kurzer Check gegen den heutigen Tag soll das zeigen. `_sensor_check_placeholders()` füllt `{workday_check}`/`{free_day_check}` in den Feld-Hinweisen des globalen Formulars; neues Feld `heating_workday_free_state` (Standard "off"). Ohne Feiertagskalender ist nur das Wochenende beweisend, werktags heißt es "nur richtig, wenn Feiertag". Die Zeile nutzt die gespeicherten Werte. Nicht an der echten Instanz geprüft. Lektion: Eine Plausibilitätsprüfung muss sagen, was sie nicht prüfen kann.
+
 ## Versionierung & Release
 
 - Semantic Versioning in `manifest.json` (`version`): Patch für

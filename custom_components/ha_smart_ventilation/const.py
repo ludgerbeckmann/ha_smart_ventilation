@@ -286,6 +286,10 @@ FREE_DAY_DOMAINS = ["binary_sensor", "input_boolean", "schedule"]
 # Feiertagen): meldet er "off", gilt der Tag wie Wochenende (Startzeiten,
 # kein Vorheizen). Unabhängig vom Ferien-/Werktagssensor oben.
 CONF_HEATING_WORKDAY_ENTITY = "heating_workday_entity"
+# Zustand des Werktag-Sensors, der einen freien Tag bedeutet (seit 1.45.0;
+# "on" für einen andersherum angelegten Sensor).
+CONF_HEATING_WORKDAY_FREE_STATE = "heating_workday_free_state"
+DEFAULT_HEATING_WORKDAY_FREE_STATE = "off"
 # Standard False. True = die Heizung folgt zusätzlich einem Zeitplan
 # (Comfort-/Standby-/Nacht-Profile, siehe die sechs
 # CONF_HEATING_*_START_*-Felder unten) statt ausschließlich der reinen
