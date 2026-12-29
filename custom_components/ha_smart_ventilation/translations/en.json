@@ -702,7 +702,7 @@
               "room_type_edit": "Edit room type"
             },
             "data_description": {
-              "room_type_edit": "Opens a form with the values of the chosen room type after saving. \"None\" changes nothing.\n\nCurrent heating presets per room type (time = start; weekend Eco applies on Friday and Saturday evening):\n\n{room_type_overview}"
+              "room_type_edit": "After saving, opens a form with the values of the selected room type. \"Übersicht anzeigen\" shows all room types at a glance, \"Keinen\" changes nothing."
             }
           }
         }
@@ -731,6 +731,10 @@
         "data_description": {
           "reset_to_defaults": "Discards all adjustments of this room type; the defaults apply again."
         }
+      },
+      "room_type_overview": {
+        "title": "Heating presets per room type",
+        "description": "{overview}\n\nTime = start. Public holidays count for Comfort and Standby if a workday sensor is set. The weekend time for Eco applies on Friday and Saturday evening. With underfloor heating, Eco starts one hour earlier."
       }
     }
   },

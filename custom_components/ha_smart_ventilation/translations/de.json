@@ -702,7 +702,7 @@
               "room_type_edit": "Raumtyp bearbeiten"
             },
             "data_description": {
-              "room_type_edit": "Öffnet nach dem Speichern ein Formular mit den Werten des gewählten Raumtyps. \"Keinen\" ändert nichts.\n\nAktuelle Heiz-Presets je Raumtyp (Uhrzeit = Start; Eco am Wochenende gilt Freitag- und Samstagabend):\n\n{room_type_overview}"
+              "room_type_edit": "Öffnet nach dem Speichern ein Formular mit den Werten des gewählten Raumtyps. \"Übersicht anzeigen\" zeigt alle Raumtypen auf einen Blick, \"Keinen\" ändert nichts."
             }
           }
         }
@@ -731,6 +731,10 @@
         "data_description": {
           "reset_to_defaults": "Verwirft alle Anpassungen dieses Raumtyps; die Standardwerte gelten wieder."
         }
+      },
+      "room_type_overview": {
+        "title": "Heiz-Presets je Raumtyp",
+        "description": "{overview}\n\nUhrzeit = Start. Feiertage zählen für Comfort und Standby, wenn ein Werktag-Sensor hinterlegt ist. Die Wochenendzeit bei Eco gilt am Freitag- und Samstagabend. Bei Fußbodenheizung beginnt Eco eine Stunde früher."
       }
     }
   },

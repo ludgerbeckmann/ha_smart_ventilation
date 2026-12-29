@@ -335,6 +335,9 @@ HEATING_PLAN_MIN_SEGMENT_MINUTES = 30
 # Vergleichswert übernommen wird (Lektion 215).
 PRESET_DEVIATION_THRESHOLD = 0.5
 PRESET_REFERENCE_SETTLE_SECONDS = 30
+# Fußbodenheizung kühlt langsam aus: Eco (Nacht) beginnt so viele Minuten
+# früher als die Startzeit (seit 1.44.0).
+HEATING_FLOOR_NIGHT_LEAD_MINUTES = 60
 HEATING_PREHEAT_AUTO_MAX_MINUTES = {
     HEATING_TYPE_RADIATOR: 60,
     HEATING_TYPE_FLOOR: 60,
@@ -987,8 +990,10 @@ CONF_ROOM_TYPE_PROFILES = "room_type_profiles"
 # bearbeitet werden soll.
 CONF_ROOM_TYPE_EDIT = "room_type_edit"
 ROOM_TYPE_NONE = "none"
+# Auswahl "Übersicht anzeigen" im globalen Feld "Raumtyp bearbeiten".
+ROOM_TYPE_OVERVIEW = "overview"
 ROOM_TYPE_LABELS = {
-    "living": "Wohnraum",
+    "living": "Wohn- und Esszimmer",
     "bedroom": "Schlafzimmer",
     "kids": "Kinderzimmer",
     "office": "Büro",
