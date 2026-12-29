@@ -734,7 +734,7 @@
       },
       "room_type_overview": {
         "title": "Heiz-Presets je Raumtyp",
-        "description": "{overview}\n\nUhrzeit = Start. Feiertage zählen für Comfort und Standby, wenn ein Werktag-Sensor hinterlegt ist. Die Wochenendzeit bei Eco gilt am Freitag- und Samstagabend. Bei Fußbodenheizung beginnt Eco eine Stunde früher."
+        "description": "{overview}\n\nUhrzeit = Start. Feiertage zählen für Comfort und Standby, wenn ein Werktag-Sensor hinterlegt ist. Die Wochenendzeit bei Eco gilt am Freitag- und Samstagabend. Bei Fußbodenheizung beginnt Eco eine Stunde früher. \"Comfort möglich\": Ist im Raum ein Auslöser (z. B. Licht oder Schalter) aktiv hinterlegt, gibt es Comfort nur mit diesem Signal, sonst schaltet der Zeitplan selbst. Kinder- und Schlafzimmer nutzen das Licht standardmäßig."
       }
     }
   },

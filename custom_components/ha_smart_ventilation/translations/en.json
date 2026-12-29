@@ -734,7 +734,7 @@
       },
       "room_type_overview": {
         "title": "Heating presets per room type",
-        "description": "{overview}\n\nTime = start. Public holidays count for Comfort and Standby if a workday sensor is set. The weekend time for Eco applies on Friday and Saturday evening. With underfloor heating, Eco starts one hour earlier."
+        "description": "{overview}\n\nTime = start. Public holidays count for Comfort and Standby if a workday sensor is set. The weekend time for Eco applies on Friday and Saturday evening. With underfloor heating, Eco starts one hour earlier. \"Comfort möglich\": if a room has a trigger (such as a light or a switch), Comfort only happens with that signal, otherwise the schedule switches on its own. Children's rooms and bedrooms use the light by default."
       }
     }
   },

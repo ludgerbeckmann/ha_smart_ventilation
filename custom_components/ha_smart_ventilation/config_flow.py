@@ -110,6 +110,7 @@ from .const import (
     CONF_ROOM_TYPE_PROFILES,
     CONF_USAGE_LEARNING_OFF_MIGRATED,
     CONF_HEATING_AUTO_LIGHT,
+    HEATING_AUTO_LIGHT_ROOM_TYPES,
     CONF_ROOM_TYPE_EDIT,
     ROOM_TYPE_NONE,
     ROOM_TYPE_OVERVIEW,
@@ -739,8 +740,8 @@ def _room_type_overview(data: dict) -> str:
         if profiles.get(room_type):
             title += " (angepasst)"
         block = [title]
-        # Lichtsteuerung (Standard dieser Typen): Die Comfort-Zeit ist nur
-        # eine mögliche Zeit. Ohne Comfort-Startzeit gibt es keinen Zeitraum.
+        # Lichtsteuerung ist bei diesen Typen Standard. Ohne Comfort-Startzeit
+        # gibt es keinen Zeitraum.
         light = room_type in HEATING_AUTO_LIGHT_ROOM_TYPES
         if light:
             has_window = any(value(room_type, keys[0]) for _day, *keys in days)
@@ -763,14 +764,14 @@ def _room_type_overview(data: dict) -> str:
         for day, *keys in days:
             times = [str(value(room_type, key) or "")[:5] or "–" for key in keys]
             if any(t != "–" for t in times):
-                if light and times[0] != "–":
+                if times[0] != "–":
                     times[0] = f"ab {times[0]}"
                 rows.append(f"| {day} | {' | '.join(times)} |")
         if rows:
             block.append(
                 "\n".join(
                     [
-                        f"| Tage | {'Comfort möglich' if light else 'Comfort'} | Standby | Eco |",
+                        "| Tage | Comfort möglich | Standby | Eco |",
                         "|---|---|---|---|",
                         *rows,
                     ]
